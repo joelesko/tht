@@ -144,6 +144,7 @@ trait HookMethods {
 
 
 // TODO: probably create a OStdClass class, like OStdModule
+#[\AllowDynamicProperties]
 class OClass implements \JsonSerializable {
 
     use HookMethods; // , CompositionSystem;

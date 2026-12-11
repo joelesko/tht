@@ -18,6 +18,8 @@ public fun run($t) {
         .ok(Math.hexToDec('FF0000') == 16711680, 'hexToDex - color')
         .ok(Math.hexToDec('#FF0000') == 16711680, 'hexToDex - CSS color')
         .ok(Math.hexToDec('0xFF0000') == 16711680, 'hexToDex - 0x prefix')
+        .dies(fun { Math.hexToDec('8000000000000001') }, 'too large to convert exactly')
+        .dies(fun { Math.convertBase('8000000000000001', 16, 10) }, 'too large to convert exactly')
         .ok(Math.decToHex(241) == 'f1', 'decToHex')
         .ok(Math.decToHex(16) == '10', 'decToHex')
 

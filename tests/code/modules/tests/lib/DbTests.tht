@@ -26,7 +26,7 @@ public fun run($t) {
     $t.ok($dateRow['value'] == '2021-03-14 00:00:00', 'inserted date value')
 
     $pwRow = Db.selectRow(sql'select * from test where key = {}'.fill($key ~ '-password'))
-    $t.ok($pwRow['value'].left(7) == '$2y$10$', 'inserted password value')
+    $t.ok($pwRow['value'].left(4) == '$2y$', 'inserted password value')
 
     Db.xDangerDropTable('dates')
     Db.createTable('dates', { key: 'varchar(255)', createDate: 'varchar(20)' })

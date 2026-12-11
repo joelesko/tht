@@ -436,7 +436,11 @@ class u_Output extends OStdModule {
         foreach ($lines as $line) {
 
             if (trim($line) == '') { continue; }
-            if (preg_match('#^\s*(//|/\*)#', $line)) { continue; }
+            if (preg_match('#^\s*(//|/\*)#', $line)) { continue; } // comment
+            if (preg_match('#^\s*@import#', $line)) {
+                $out .= $line . ";\n";
+                continue;
+            }
 
             if ($inBlock && preg_match('#^\S#', $line)) {
                 $out .= "}\n\n";  // close prev

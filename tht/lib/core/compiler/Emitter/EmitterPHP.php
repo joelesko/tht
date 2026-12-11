@@ -354,8 +354,12 @@ class EmitterPHP extends Emitter {
             array_shift($kids);
         }
 
-        if (v($value)->u_ends_with('OrNull')) {
-            $typeDecl .= '|null';
+        // PHP 8.4 deprecates `Type $arg = null` unless null is part of the type.
+        $defaultIsNull = isset($kids[0]['type']) && $kids[0]['type'] === SymbolType::NULL;
+        if (v($value)->u_ends_with('OrNull') || $defaultIsNull) {
+            if (!preg_match('/(?:^|\|)null(?:\||$)/', trim($typeDecl))) {
+                $typeDecl = rtrim($typeDecl) . '|null ';
+            }
         }
 
         // Default value

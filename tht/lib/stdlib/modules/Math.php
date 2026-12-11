@@ -247,6 +247,12 @@ class u_Math extends OStdModule {
 
         $this->ARGS('snn', func_get_args());
 
+        $fromBase = (int) $fromBase;
+        $toBase = (int) $toBase;
+        if (!$this->fitsInPhpInt($n, $fromBase)) {
+            $this->error("Value is too large to convert exactly.  Got: `$n`");
+        }
+
         $res = base_convert($n, $fromBase, $toBase);
 
         return $toBase === 10 ? v($res)->u_to_number() : $res;
@@ -269,7 +275,86 @@ class u_Math extends OStdModule {
             $this->error("Invalid character in hex string.  Got: `$s`");
         }
 
-        return hexdec($s);
+        $hex = preg_replace('/[^0-9a-f]/', '', strtolower($s));
+        if (!$this->hexFitsExactly($hex)) {
+            $this->error("Hex value is too large to convert exactly.  Got: `$s`");
+        }
+
+        return hexdec($hex);
+    }
+
+    // hexdec() returns a float once the value no longer fits in a PHP int,
+    // and that float drops low bits. Reject those values. An exact power of
+    // two still fits in a float, so it is allowed.
+    private function hexFitsExactly($hex) {
+
+        $hex = ltrim($hex, '0');
+        if ($hex === '') {
+            return true;
+        }
+
+        $bitLength = $this->hexBitLength($hex);
+        if ($bitLength > 1024) {
+            return false;
+        }
+        if ($bitLength <= (PHP_INT_SIZE * 8 - 1)) {
+            return true;
+        }
+
+        $significantBits = $bitLength - $this->hexTrailingZeroBits($hex);
+
+        return $significantBits <= 53;
+    }
+
+    private function hexBitLength($hex) {
+
+        $top = hexdec($hex[0]);
+        $topBits = 0;
+        for ($n = $top; $n > 0; $n >>= 1) {
+            $topBits += 1;
+        }
+
+        return $topBits + (strlen($hex) - 1) * 4;
+    }
+
+    private function hexTrailingZeroBits($hex) {
+
+        $zeros = 0;
+        for ($i = strlen($hex) - 1; $i >= 0; $i -= 1) {
+            $nibble = hexdec($hex[$i]);
+            if ($nibble === 0) {
+                $zeros += 4;
+                continue;
+            }
+            while (($nibble & 1) === 0) {
+                $zeros += 1;
+                $nibble >>= 1;
+            }
+            break;
+        }
+
+        return $zeros;
+    }
+
+    // base_convert() is exact for integers that fit in a PHP int, and wrong
+    // above that, including some values a float could hold.
+    private function fitsInPhpInt($digits, $base) {
+
+        if ($base < 2 || $base > 36) {
+            return true;
+        }
+
+        $digits = strtolower(ltrim((string) $digits, '0'));
+        if ($digits === '') {
+            return true;
+        }
+
+        $max = strtolower(base_convert((string) PHP_INT_MAX, 10, $base));
+        if (strlen($digits) !== strlen($max)) {
+            return strlen($digits) < strlen($max);
+        }
+
+        return strcmp($digits, $max) <= 0;
     }
 }
 

@@ -101,22 +101,22 @@ class u_Db extends OStdModule {
         $atts = [];
 
         // Security: don't allow multiple statements in a query by default
-        $atts[\PDO::MYSQL_ATTR_MULTI_STATEMENTS] = false;
+        $atts[$this->mysqlPdoAttr('MULTI_STATEMENTS')] = false;
 
         // Enable network compression for databases thare are not on localhost
         if ($dbConfig['server'] != '127.0.0.1') {
-            $atts[\PDO::MYSQL_ATTR_COMPRESS] = true;
+            $atts[$this->mysqlPdoAttr('COMPRESS')] = true;
         }
 
         // Map string keys to PHP numeric constants
         $attKeys = [
-            'sslKey'    => \PDO::MYSQL_ATTR_SSL_KEY,
-            'sslCert'   => \PDO::MYSQL_ATTR_SSL_CERT,
-            'sslCa'     => \PDO::MYSQL_ATTR_SSL_CA,
-            'sslCaPath' => \PDO::MYSQL_ATTR_SSL_CAPATH,
-            'sslCipher' => \PDO::MYSQL_ATTR_SSL_CIPHER,
-            'sslVerifyServerCert' => \PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT,
-            'allowMultiStatements' => \PDO::MYSQL_ATTR_MULTI_STATEMENTS,
+            'sslKey'    => $this->mysqlPdoAttr('SSL_KEY'),
+            'sslCert'   => $this->mysqlPdoAttr('SSL_CERT'),
+            'sslCa'     => $this->mysqlPdoAttr('SSL_CA'),
+            'sslCaPath' => $this->mysqlPdoAttr('SSL_CAPATH'),
+            'sslCipher' => $this->mysqlPdoAttr('SSL_CIPHER'),
+            'sslVerifyServerCert' => $this->mysqlPdoAttr('SSL_VERIFY_SERVER_CERT'),
+            'allowMultiStatements' => $this->mysqlPdoAttr('MULTI_STATEMENTS'),
         ];
 
         foreach ($attKeys as $k => $v) {
@@ -126,6 +126,15 @@ class u_Db extends OStdModule {
         }
 
         return $atts;
+    }
+
+    // Pdo\Mysql::ATTR_* exists from PHP 8.4. PDO::MYSQL_ATTR_* is deprecated in 8.5.
+    private function mysqlPdoAttr($name) {
+        $modern = 'Pdo\\Mysql::ATTR_' . $name;
+        if (defined($modern)) {
+            return constant($modern);
+        }
+        return constant('PDO::MYSQL_ATTR_' . $name);
     }
 
     function checkRequiredLib($rawDriver) {

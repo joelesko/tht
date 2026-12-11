@@ -868,7 +868,13 @@ function imagelinedotted($im, $x1, $y1, $x2, $y2, $dist, $col) {
             $cropX = floor((imagesx($rotated) - $this->sizeX) / 2);
             $cropY = floor((imagesy($rotated) - $this->sizeY) / 2);
 
-            $cropRect = ['x' => $cropX, 'y' => $cropY, 'width' => $this->sizeX, 'height' => $this->sizeY];
+            // PHP 8.6 imagecrop() requires ints. floor() returns a float.
+            $cropRect = [
+                'x' => (int) $cropX,
+                'y' => (int) $cropY,
+                'width' => (int) $this->sizeX,
+                'height' => (int) $this->sizeY,
+            ];
             $cropped = imagecrop($rotated, $cropRect);
 
             $this->updateImage($cropped);
@@ -886,11 +892,12 @@ function imagelinedotted($im, $x1, $y1, $x2, $y2, $dist, $col) {
 
         $this->ARGS('m', func_get_args());
 
+        // PHP 8.6 imagecrop() requires ints.
         $aRect = [
-            'x' => $rect['x'],
-            'y' => $rect['y'],
-            'width'  => $rect['sizeX'],
-            'height' => $rect['sizeY']
+            'x' => (int) $rect['x'],
+            'y' => (int) $rect['y'],
+            'width'  => (int) $rect['sizeX'],
+            'height' => (int) $rect['sizeY'],
         ];
 
         $cropped = imagecrop($this->gdi, $aRect);

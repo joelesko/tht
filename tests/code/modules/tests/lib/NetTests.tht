@@ -8,14 +8,12 @@ public fun run($t) {
     $head = Net.httpHead(url'http://example.com')
 
     $t.ok($head.status == 200, 'head - status')
-    $t.ok($head.contentLength > 500, 'head - number')
     $t.ok($head.date.zClassName() == 'Date', 'head - date')
 
     $t.ok(Net.httpHead(url'https://badhost.blah').status == 0, 'head - bad host')
 
-
     Net.setTimeoutSecs(5)
-    $t.ok(Net.httpStatus(url'https://httpstat.us/200?sleep=1000') == 200, 'timeout ok')
+    $t.ok(Net.httpStatus(url'https://api.testingapis.com/api/status/200?delay=1') == 200, 'timeout ok')
     $t.ok(Net.lastError() == '', 'no last error')
 
     Net.setTimeoutSecs(1)

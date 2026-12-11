@@ -10,7 +10,6 @@ class Security {
     static private $CSRF_TOKEN_LENGTH = 32;
     static private $NONCE_LENGTH = 40;
 
-    static private $SESSION_ID_LENGTH = 48;
     static private $SESSION_COOKIE_DURATION = 0;  // until browser is closed
 
     static private $THROTTLE_PASSWORD_WINDOW_SECS = 3600;
@@ -433,12 +432,10 @@ class Security {
         ini_set('session.use_only_cookies', 1);
         ini_set('session.use_strict_mode', 0);
         ini_set('session.cookie_httponly', 1);
-        ini_set('session.use_trans_sid', 1);
         ini_set('session.cookie_samesite', 'Lax');
 
         ini_set('session.gc_maxlifetime',  Tht::getThtConfig('sessionDurationHours') * 3600);
         ini_set('session.cookie_lifetime', self::$SESSION_COOKIE_DURATION);
-        ini_set('session.sid_length',      self::$SESSION_ID_LENGTH);
     }
 
     static function sanitizeInputString($str) {
@@ -956,6 +953,8 @@ class Security {
     }
 
     static function escapeHtml($str, $options = '') {
+
+        if (is_null($str)) { return ''; }
 
         if (OTypeString::isa($str)) {
             $type = $str->u_string_type();

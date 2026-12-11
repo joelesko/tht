@@ -301,7 +301,8 @@ class u_Date_Object extends OClass {
             case 'rfc850':   return \DateTimeInterface::RFC850;
             case 'rfc1036':  return \DateTimeInterface::RFC1036;
             case 'rfc1123':  return \DateTimeInterface::RFC1123;
-            case 'rfc7231':  return \DateTimeInterface::RFC7231;
+            // Same pattern as DateTimeInterface::RFC7231, which is deprecated in PHP 8.5.
+            case 'rfc7231':  return 'D, d M Y H:i:s \G\M\T';
             case 'rfc2822':  return \DateTimeInterface::RFC2822;
             case 'rfc3339':  return \DateTimeInterface::RFC3339;
             case 'rfc3339x': return \DateTimeInterface::RFC3339_EXTENDED;

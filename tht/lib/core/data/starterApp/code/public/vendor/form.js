@@ -5,7 +5,7 @@ window.ThtForm = (function() {
     let CSRF_TOKEN = '';
 
     let style = document.createElement('style');
-    style.innerHTML = '/* Form */\n*:invalid,*:valid{outline:0;box-shadow:inherit;}.form-interacted:invalid{border:solid 2px #ec6f6f}.is-submitting *{opacity:0.7} .ldots>div{width:0.3em;height:0.3em;background-color:currentColor;margin:0 0.25em;border-radius:50%;display:inline-block;animation:dots 1200ms infinite ease-in-out;position: relative;top:-.15em;opacity:1}.ldots .ld2{animation-delay:200ms}.ldots .ld3{animation-delay:350ms}@keyframes dots{0%,100%,15%,55%{transform:scale(1.0)}30%{transform:scale(1.6)}}';
+    style.innerHTML = '/* Form */\nform *:invalid,form *:valid{outline:0;box-shadow:inherit;}.form-interacted:invalid{border:solid 2px #ec6f6f}.is-submitting *{opacity:0.7} .ldots>div{width:0.3em;height:0.3em;background-color:currentColor;margin:0 0.25em;border-radius:50%;display:inline-block;animation:dots 1200ms infinite ease-in-out;position: relative;top:-.15em;opacity:1}.ldots .ld2{animation-delay:200ms}.ldots .ld3{animation-delay:350ms}@keyframes dots{0%,100%,15%,55%{transform:scale(1.0)}30%{transform:scale(1.6)}}';
     document.body.appendChild(style);
 
     return {
