@@ -9,6 +9,25 @@ public fun run($t) {
     $badUrl = Php.call('o/Security::validateUserUrl', $escapedUrl)
     $t.ok(!$badUrl, 'validateUserUrl - html escape')
 
+    $credUrl = 'https://user:secret@example.com/path'
+    $t.ok(!Php.call('o/Security::validateUserUrl', $credUrl), 'validateUserUrl - userinfo')
+    $lookalikeUrl = 'https://example.com@evil.com/path'
+    $t.ok(!Php.call('o/Security::validateUserUrl', $lookalikeUrl), 'validateUserUrl - userinfo host')
+    $pathAtUrl = 'https://unpkg.com/htmx.org@1.5.0'
+    $t.ok(Php.call('o/Security::validateUserUrl', $pathAtUrl), 'validateUserUrl - at in path')
+
+    $credParts = Php.call('o/Security::parseUrl', $credUrl)
+    $t.ok($credParts.full == 'https://example.com/path', 'parseUrl - drop userinfo')
+    $t.ok($credParts.host == 'example.com', 'parseUrl - userinfo host')
+    $passAt = 'https://user:p@ss@example.com/path'
+    $passParts = Php.call('o/Security::parseUrl', $passAt)
+    $t.ok($passParts.full == 'https://example.com/path', 'parseUrl - at in password')
+    $pathParts = Php.call('o/Security::parseUrl', $pathAtUrl)
+    $t.ok($pathParts.full == $pathAtUrl, 'parseUrl - at in path')
+    $lookParts = Php.call('o/Security::parseUrl', $lookalikeUrl)
+    $t.ok($lookParts.full == 'https://evil.com/path', 'parseUrl - userinfo lookalike')
+    $t.ok($lookParts.host == 'evil.com', 'parseUrl - lookalike host')
+
     $png = Php.call('o/Security::validateUploadedMimeType', 'image/png', 'image/png')
     $t.ok($png, 'mime - exact image')
 

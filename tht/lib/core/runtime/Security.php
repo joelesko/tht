@@ -1054,9 +1054,14 @@ class Security {
 
         $sUrl = trim($sUrl);
         $url = self::parseUrl($sUrl);
+        $compactUrl = preg_replace('!\s+!', '', $sUrl);
         $sUrl = urldecode($sUrl);
 
-        if (!preg_match('!^https?\://!i', $sUrl)) {
+        // Userinfo can hide a password, or make the host look like a different site.
+        if (self::urlHasUserInfo($compactUrl) || self::urlHasUserInfo(urldecode($compactUrl))) {
+            return false;
+        }
+        else if (!preg_match('!^https?\://!i', $sUrl)) {
             // must be absolute
             return false;
         }
@@ -1154,14 +1159,23 @@ class Security {
         return $hash;
     }
 
-    static function parseUrl($url) {
+    // Userinfo is the optional user:pass@ before the host. An @ in the path or
+    // query is not userinfo. The earlier strip removed every @, so it was left off.
+    static function urlHasUserInfo($url) {
 
-        // Remove user
-        // https://www.cvedetails.com/cve/CVE-2016-10397/
-        // $url = preg_replace('!(\/+).*@!', '$1', $url);
-        // if (str_contains($url, '@')) {
-        //     $url = preg_replace('!.*@!', '', $url);
-        // }
+        return str_contains($url, '@') && preg_match('!^(?:[a-z][a-z0-9+.-]*:)?//[^/?#]*@!i', $url);
+    }
+
+    static function stripUrlUserInfo($url) {
+
+        if (!str_contains($url, '@')) {
+            return $url;
+        }
+
+        return preg_replace('!^((?:[a-z][a-z0-9+.-]*:)?//)[^/?#]*@!i', '$1', $url, 1);
+    }
+
+    static function parseUrl($url) {
 
         $url = preg_replace('!\s+!', '', $url);
 
@@ -1176,7 +1190,12 @@ class Security {
             Tht::error("Unable to parse URL: `" . $url . "`");
         }
 
-        unset($u['user']);
+        // Drop userinfo from the stored URL. Keep @ that is part of the path or query.
+        if (isset($u['user']) || isset($u['pass'])) {
+            $url = self::stripUrlUserInfo($url);
+        }
+
+        unset($u['user'], $u['pass']);
 
         $fullUrl = rtrim($url, '/');
         $u['full'] = $fullUrl;

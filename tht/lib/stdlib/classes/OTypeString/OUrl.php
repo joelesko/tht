@@ -48,6 +48,7 @@ class UrlTypeString extends OTypeString {
         }
 
         $u = Security::parseUrl($sUrl);
+        $sUrl = Security::stripUrlUserInfo($sUrl);
 
         // remove hash
         $sUrl = preg_replace('!#.*!', '', $sUrl);

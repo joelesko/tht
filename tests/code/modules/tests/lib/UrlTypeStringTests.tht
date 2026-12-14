@@ -77,6 +77,15 @@ public fun run($t) {
     $t.ok($remoteUrl.isRemote(), 'remoteUrl - isRemote true')
     $t.ok(!$remoteUrl.isLocal(), 'remoteUrl - isLocal false')
 
+    $credUrl = url'https://user:secret@example.com/path'
+    $t.ok($credUrl.renderString() == 'https://example.com/path', 'drop userinfo')
+    $t.ok($credUrl.getHost() == 'example.com', 'userinfo host')
+    $atUrl = url'https://unpkg.com/htmx.org@1.5.0'
+    $t.ok($atUrl.renderString() == 'https://unpkg.com/htmx.org@1.5.0', 'keep at in path')
+    $lookUrl = url'https://example.com@evil.com/path'
+    $t.ok($lookUrl.getHost() == 'evil.com', 'userinfo lookalike host')
+    $t.ok($lookUrl.renderString() == 'https://evil.com/path', 'userinfo lookalike render')
+
     $t.ok(url'/my/path'.appendPath('added').getPath() == '/my/path/added', 'appendPath')
     $t.ok(
         url'/my/path'.appendPath('/added/other').getPath() == '/my/path/added/other'
