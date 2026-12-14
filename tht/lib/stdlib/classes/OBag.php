@@ -170,9 +170,9 @@ class OBag extends OVar implements \Iterator, \Countable {
         //     $key -= 1;
         // }
 
-        $key = key($this->val);
-
-        return array_key_exists($key, $this->val);
+        // key() is null once the pointer is past the end. A PHP array key is
+        // never null, and PHP 8.6 deprecates array_key_exists(null).
+        return key($this->val) !== null;
     }
 
 

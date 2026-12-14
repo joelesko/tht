@@ -255,17 +255,27 @@ class Compiler {
 
         $phpFilePath = Tht::normalizeWinPath($phpFilePath);
 
+        if (!is_file($phpFilePath)) {
+            return [
+                'lang' => 'php',
+                'lineNum' => $phpLineNum,
+                'file' => $phpFilePath,
+                'linePos' => -1,
+                'lineSource' => '',
+            ];
+        }
+
         $phpCode = file_get_contents($phpFilePath);
 
+        $phpLines = explode("\n", $phpCode);
+
         // Reverse to make sure match is from bottom of file.
-        $phpLines = array_reverse(
-            explode("\n", $phpCode)
-        );
+        $phpLinesRev = array_reverse($phpLines);
 
         if (!$phpLineNum) { $phpLineNum = 0; }
 
         // Read the source map
-        foreach ($phpLines as $l) {
+        foreach ($phpLinesRev as $l) {
 
             if (substr($l, 0, 2) === '/*') {
 
@@ -277,7 +287,7 @@ class Compiler {
                     $sourceMap = Security::jsonDecode($match[1]);
 
                     if ($fnName && hasu_($fnName)) {
-                        $phpLineNum = self::findRealSourceLineForFunctionCall($fnName, $phpLineNum, $phpLines);
+                        $phpLineNum = self::findRealSourceLineForFunctionCall($fnName, $phpLineNum, $phpLinesRev);
                     }
 
                     // Go up the line numbers and find the nearest one with a mapping to THT
@@ -307,7 +317,7 @@ class Compiler {
             'lineNum' => $phpLineNum,
             'file' => $phpFilePath,
             'linePos'  => -1,
-            'lineSource' => trim($phpLines[$phpLineNum]),
+            'lineSource' => $phpLineNum > 0 ? trim($phpLines[$phpLineNum - 1] ?? '') : '',
         ];
     }
 

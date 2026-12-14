@@ -132,7 +132,7 @@ class ErrorHandler {
         }
 
         $prefixes = OList::create(
-            $isMethod ? ['get', 'set', 'to', 'is', 'num', 'z', 'xDanger'] : []
+            $isMethod ? ['get', 'set', 'add', 'to', 'is', 'num', 'z', 'xDanger'] : []
         );
         $matches = v($needle)->u_fuzzy_search(OList::create($haystack), $prefixes);
 

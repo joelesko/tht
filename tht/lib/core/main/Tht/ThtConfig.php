@@ -4,12 +4,12 @@ namespace o;
 
 trait ThtConfig {
 
-    static private $VERSION = '0.8.1 - Beta';
-    static private $VERSION_DIGITS = '00801';
+    static private $VERSION = '0.8.2 - Beta';
+    static private $VERSION_DIGITS = '00802';
     static private $VERSION_DIGITS_PHP = '';  // filled in later
 
-    static private $REQUIRE_PHP_VERSION_DIGITS = '00803';
-    static private $REQUIRE_PHP_VERSION_STRING = '8.3+';
+    static private $REQUIRE_PHP_VERSION_DIGITS = 80600;
+    static private $REQUIRE_PHP_VERSION_STRING = '8.6+';
 
     static private $SRC_EXT = 'tht';
 

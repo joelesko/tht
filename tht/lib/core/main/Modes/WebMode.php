@@ -201,7 +201,11 @@ class WebMode {
         $routes = Tht::getTopConfig('routes');
 
         if ($path == '/') {
-            return self::getFullRoutePath('home.tht');
+            $home = self::getFullRoutePath('home.tht');
+            if (!file_exists($home)) {
+                Tht::module('Output')->u_send_error(404);
+            }
+            return $home;
         }
 
         $controllerFile = '';

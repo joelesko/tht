@@ -2,9 +2,9 @@
 
 # Install the latest version of THT
 
-MIN_PHP_VERSION="8.3.0"
-THT_REMOTE_URL="https://tht.dev/downloads/tht_v0_8_0.zip"
-THT_TEMP_FILE=~/tht_v0_8_0.zip
+MIN_PHP_VERSION="8.6.0"
+THT_REMOTE_URL="https://tht.dev/downloads/tht_v0_8_2.zip"
+THT_TEMP_FILE=~/tht_v0_8_2.zip
 THT_TEMP_DIR=~/tht_install
 THT_INSTALL_DIR=~/tht
 THT_COMMAND="$THT_INSTALL_DIR/run/tht.php"

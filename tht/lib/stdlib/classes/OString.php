@@ -1840,6 +1840,11 @@ class OString extends OVar implements \ArrayAccess {
             if ($prefix . $w2 == $w1) { return 6; }
         }
 
+        // e.g. setCss --> addCss
+        if ($this->fuzzyPrefixStemsMatch($w1, $w2, $prefixes)) {
+            return 6;
+        }
+
         // toFoo --> toFooBar
         // (length of 4 is an arbitrary cut off. could be adjusted)
         if ($len1 >= 4 && $len2 >= 4) {
@@ -1862,6 +1867,33 @@ class OString extends OVar implements \ArrayAccess {
         $chars = str_split($s);
         sort($chars);
         return implode($chars);
+    }
+
+    // Same stem after a known method prefix, e.g. setCss / addCss --> css
+    function fuzzyPrefixStemsMatch($w1, $w2, $prefixes) {
+
+        $stems1 = $this->fuzzyPrefixStems($w1, $prefixes);
+        $stems2 = $this->fuzzyPrefixStems($w2, $prefixes);
+
+        return (bool) array_intersect($stems1, $stems2);
+    }
+
+    function fuzzyPrefixStems($word, $prefixes) {
+
+        $stems = [$word];
+
+        foreach ($prefixes as $prefix) {
+            $prefix = mb_strtolower($prefix);
+            $prefixLen = mb_strlen($prefix);
+            if ($prefixLen && mb_strlen($word) > $prefixLen && str_starts_with($word, $prefix)) {
+                $stem = mb_substr($word, $prefixLen);
+                if (mb_strlen($stem) >= 2) {
+                    $stems []= $stem;
+                }
+            }
+        }
+
+        return $stems;
     }
 
     // Match if we have one extra or one fewer words, but the rest of the string matches.

@@ -68,6 +68,11 @@ public fun run($t) {
         .dies(x{ Math.radnom() }, 'Try: `Math.random()`')
         .dies(x{ Page.random() }, 'Try: `Math.random()`')
 
+    $page = Page.create({})
+    $t.dies(x{ $page.setCss(url'/css/basic.css') }, 'Try: `addCss()`')
+    $t.dies(x{ $page.setJs(url'/js/form.js') }, 'Try: `addJs()`')
+    $t.dies(x{ $page.css(url'/css/basic.css') }, 'Try: `addCss()`')
+
     $t.section('Suggested Methods/Fields - User Module')
 
 
