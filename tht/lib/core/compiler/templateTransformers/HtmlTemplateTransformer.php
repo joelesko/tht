@@ -221,6 +221,7 @@ class HtmlTemplateTransformer extends TemplateTransformer {
         }
         else {
             $this->numTagsInLine += 1;
+            $this->currentTag['indent'] = $this->indent;
             $this->openTags []= $this->currentTag;
             $this->seenOpenTags = true;
         }
@@ -360,6 +361,12 @@ class HtmlTemplateTransformer extends TemplateTransformer {
 
         $r->updateTokenPos();
 
+        // A close aligned with an outer tag leaves any deeper open tag unclosed.
+        $inner = $this->innerOpenTagForClose($this->indent);
+        if ($inner) {
+            $this->error('Missing closing tag `</>` for `<' . $inner['name'] . '>`', $inner['pos']);
+        }
+
        // $seeTagNameBase = preg_replace('/\.\.\.$/', '', $seeTagName);
 
         $tag = array_pop($this->openTags);
@@ -452,9 +459,55 @@ class HtmlTemplateTransformer extends TemplateTransformer {
     function onEndBody() {
 
         if (count($this->openTags)) {
-            $tag = array_pop($this->openTags);
-            $this->error('Missing closing tag `</>` within block: `<' . $tag['name'] . '>`  Try: If this is intentional, add a continue tag `</...>`', $tag['pos']);
+            $tag = $this->unclosedTagFromIndent();
+            $msg = 'Missing closing tag `</>` for `<' . $tag['name'] . '>`';
+            if ($tag['before']) {
+                $msg .= ' before `<' . $tag['before'] . '>`';
+            }
+            $msg .= '  Try: If this is intentional, add a continue tag `</...>`';
+            $this->error($msg, $tag['pos']);
         }
+    }
+
+    function innerOpenTagForClose($closeIndent) {
+
+        $tags = $this->openTags;
+        $matchIndex = null;
+
+        for ($i = count($tags) - 1; $i >= 0; $i--) {
+            if ($tags[$i]['indent'] == $closeIndent) {
+                $matchIndex = $i;
+                break;
+            }
+        }
+
+        if ($matchIndex === null || $matchIndex == count($tags) - 1) {
+            return null;
+        }
+
+        return $tags[count($tags) - 1];
+    }
+
+    function unclosedTagFromIndent() {
+
+        $tags = $this->openTags;
+        $count = count($tags);
+
+        // A later tag at the same or smaller indent means the earlier tag
+        // was left open. Name that earlier opening tag.
+        for ($i = 0; $i < $count - 1; $i++) {
+            for ($j = $i + 1; $j < $count; $j++) {
+                if ($tags[$j]['indent'] <= $tags[$i]['indent']) {
+                    $tag = $tags[$i];
+                    $tag['before'] = $tags[$j]['name'];
+                    return $tag;
+                }
+            }
+        }
+
+        $tag = $tags[$count - 1];
+        $tag['before'] = '';
+        return $tag;
     }
 
     function onEndFile() {}

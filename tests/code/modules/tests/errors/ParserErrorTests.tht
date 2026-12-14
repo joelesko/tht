@@ -318,6 +318,13 @@ public fun run($t) {
         .parserOk('\ntem fHtml {\n    </b>\n}\n',  'named closing tag')
         .parserError('fun fHtml {\n    <',              'unexpected token: `<`', '')
         .parserError('\ntem fHtml {\n    <b>\n}', 'missing closing tag')
+        $missingClose = '\ntem fHtml {\n    <div>\n        <p>\n            Hello\n'
+        $missingClose ~= '        <span>\n            World\n}'
+        $t.parserError($missingClose, 'for `<p>` before `<span>`')
+        $detailsClose = '\ntem fHtml {\n        <p>\n            <details>\n'
+        $detailsClose ~= '                <summary> Files\n                <ul> {{ links }}\n'
+        $detailsClose ~= '\n        </>\n}'
+        $t.parserError($detailsClose, 'for `<details>`')
         .parserOk('\ntem fHtml {\n    <b>\n    </...>\n}', 'continue tag')
         .parserError('\ntem foo {\n',                   'missing type')
         .parserError('\ntem fHtml {\nTest\n}', 'please indent line')
