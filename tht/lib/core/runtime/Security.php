@@ -30,6 +30,8 @@ class Security {
         'assert',
         'call_user_func',
         'call_user_func_array',
+        'chmod',
+        'copy',
         'create_function',
         'dl',
         'eval',
@@ -39,17 +41,35 @@ class Security {
         'file_get_contents',
         'file_put_contents',
         'fopen',
+        'fsockopen',
+        'getenv',
+        'glob',
+        'highlight_file',
         'include',
         'include_once',
+        'link',
+        'mail',
+        'mkdir',
+        'move_uploaded_file',
+        'opendir',
+        'parse_ini_file',
         'parse_str',
         'passthru',
+        'pfsockopen',
         'phpinfo',
         'popen',
+        'putenv',
+        'readfile',
+        'rename',
         'require',
         'require_once',
         'rmdir',
+        'scandir',
         'serialize',
         'shell_exec',
+        'show_source',
+        'stream_socket_client',
+        'symlink',
         'system',
         'unlink',
         'unserialize',
@@ -488,6 +508,42 @@ class Security {
         }
     }
 
+    // Reject blocked PHP function names used as Php.call() callbacks.
+    static function validatePhpCallArgs($args) {
+
+        foreach ($args as $arg) {
+            self::validatePhpCallbackArg($arg);
+        }
+    }
+
+    static function validatePhpCallbackArg($arg) {
+
+        if (is_string($arg)) {
+            self::validatePhpCallbackName($arg);
+            return;
+        }
+
+        $isCallablePair = is_array($arg) && count($arg) === 2 && array_key_exists(1, $arg);
+        if ($isCallablePair && is_string($arg[1]) && (is_string($arg[0]) || is_object($arg[0]))) {
+            self::validatePhpCallbackName($arg[1]);
+        }
+    }
+
+    static function validatePhpCallbackName($value) {
+
+        $name = strtolower(trim($value));
+        $name = ltrim($name, '\\');
+        if (str_contains($name, '::')) {
+            $parts = explode('::', $name);
+            $name = end($parts);
+            $name = ltrim($name, '\\');
+        }
+
+        if (preg_match('/^[a-z_][a-z0-9_]*$/', $name)) {
+            self::validatePhpFunction($name);
+        }
+    }
+
     // https://stackoverflow.com/questions/1976007/what-characters-are-forbidden-in-windows-and-linux-directory-names
     // Plus, added more, including spaces.
     static function findInvalidCharInPath($path) {
@@ -910,6 +966,15 @@ class Security {
     }
 
     // Content Security Policy (CSP)
+    // Scripts stay tight: a script runs only with the request nonce, or when a
+    // nonce-trusted script loads it. Styles, fonts, images, media, and frames stay
+    // open so common embeds work, including Google Fonts, YouTube, tweets, and
+    // tracking pixels. connect-src is omitted, so it falls back to default-src
+    // 'self' and page scripts cannot post back to another host. An app that needs
+    // those postbacks can set contentSecurityPolicy and add connect-src https:.
+    // frame-ancestors 'none' stops other sites from embedding this app.
+    // Iframe nonces are unreliable, so frame-src stays '*'.
+    // https://github.com/w3c/webappsec-csp/issues/116
     static function getCsp() {
 
         $csp = Tht::getThtConfig('contentSecurityPolicy');
@@ -918,7 +983,6 @@ class Security {
             $nonce = "'nonce-" . Tht::module('Web')->u_nonce() . "'";
             $eval = Tht::getThtConfig('xDangerAllowJsEval') ? '\'unsafe-eval\'' : '';
 
-            // Yuck, apparently nonces don't work on iframes (https://github.com/w3c/webappsec-csp/issues/116)
             // TODO: make this a config param for whitelist
             $frame = "*";
 

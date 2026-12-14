@@ -24,6 +24,38 @@ public fun run($t) {
         fun { Php.call('ini_set', 'x', 'y') }, 'stop blocklisted fun - by match'
         'PHP function is blocklisted'
     )
+    $t.dies(fun { Php.call('putenv', 'A=1') }, 'PHP function is blocklisted')
+    $t.dies(fun { Php.call('mail', 'a@b.c', 's', 'b') }, 'PHP function is blocklisted')
+    $t.dies(fun { Php.call('fsockopen', '127.0.0.1', 9) }, 'PHP function is blocklisted')
+    $t.dies(fun { Php.call('symlink', 'a', 'b') }, 'PHP function is blocklisted')
+    $t.dies(fun { Php.call('copy', 'a', 'b') }, 'PHP function is blocklisted')
+    $t.dies(fun { Php.call('rename', 'a', 'b') }, 'PHP function is blocklisted')
+    $t.dies(fun { Php.call('glob', '*') }, 'PHP function is blocklisted')
+    $t.dies(fun { Php.call('readfile', 'a') }, 'PHP function is blocklisted')
+    $t.dies(fun { Php.call('scandir', '.') }, 'PHP function is blocklisted')
+    $t.dies(fun { Php.call('opendir', '.') }, 'PHP function is blocklisted')
+    $t.dies(fun { Php.call('show_source', 'a') }, 'PHP function is blocklisted')
+    $t.dies(fun { Php.call('highlight_file', 'a') }, 'PHP function is blocklisted')
+    $t.dies(fun { Php.call('chmod', 'a', 0) }, 'PHP function is blocklisted')
+    $t.dies(fun { Php.call('mkdir', 'a') }, 'PHP function is blocklisted')
+    $t.dies(fun { Php.call('link', 'a', 'b') }, 'PHP function is blocklisted')
+    $t.dies(fun { Php.call('move_uploaded_file', 'a', 'b') }, 'PHP function is blocklisted')
+    $t.dies(fun { Php.call('parse_ini_file', 'a') }, 'PHP function is blocklisted')
+    $t.dies(fun { Php.call('pfsockopen', '127.0.0.1', 9) }, 'PHP function is blocklisted')
+    $t.dies(fun { Php.call('stream_socket_client', 'tcp://127.0.0.1:9') }, 'PHP function is blocklisted')
+    $t.dies(fun { Php.call('getenv', 'PATH') }, 'PHP function is blocklisted')
+    $curlName = 'curl_init'
+    Php.call('o/Security::validatePhpFunction', $curlName)
+    $t.ok($curlName == 'curl_init', 'curl stays open')
+
+    $mapped = Php.call('array_map', 'strrev', ['abc'])
+    $t.ok($mapped[1] == 'cba', 'callback - safe function')
+    $t.dies(fun { Php.call('array_map', 'system', ['echo hi']) }, 'PHP function is blocklisted')
+    $t.dies(fun { Php.call('array_filter', ['a'], 'passthru') }, 'PHP function is blocklisted')
+    $blockedCb = 'Abc/VendorClass::exec'
+    $t.dies(fun { Php.call('array_map', $blockedCb, ['x']) }, 'PHP function is blocklisted')
+    $blockedPair = ['Abc/VendorClass', 'exec']
+    $t.dies(fun { Php.call('array_map', $blockedPair, ['x']) }, 'PHP function is blocklisted')
 
 
     Php.require('vendor/testVendorClass.php')

@@ -63,6 +63,7 @@ class u_Php extends OStdModule {
 
         $cleanName = $this->name($func);
         $this->checkPhpFunction($cleanName);
+        Security::validatePhpCallArgs($args);
 
         $ret = call_user_func_array($cleanName, $args);
 
