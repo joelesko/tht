@@ -93,5 +93,19 @@ public fun run($t) {
     $apiRoot = Php.call('o/Security::skipApiPostChecks', '/api', '')
     $t.ok(!$apiRoot, 'api post - path without slash')
 
+    $authHeader = { 'HTTP_AUTHORIZATION': 'Basic abc' }
+    $t.ok(Php.call('o/Security::authorizationHeader', $authHeader) == 'Basic abc', 'auth header - http')
+
+    $redirHeader = { 'REDIRECT_HTTP_AUTHORIZATION': 'Basic redirected' }
+    $redirAuth = Php.call('o/Security::authorizationHeader', $redirHeader)
+    $t.ok($redirAuth == 'Basic redirected', 'auth header - redirect')
+
+    $phpAuth = { 'PHP_AUTH_USER': 'joe', 'PHP_AUTH_PW': 'secret' }
+    $phpAuthHeader = Php.call('o/Security::authorizationHeader', $phpAuth)
+    $t.ok($phpAuthHeader == 'Basic am9lOnNlY3JldA==', 'auth header - php auth')
+
+    $noAuth = { 'HTTP_HOST': 'localhost' }
+    $t.ok(Php.call('o/Security::authorizationHeader', $noAuth) == '', 'auth header - missing')
+
     return $t
 }

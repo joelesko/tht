@@ -200,7 +200,37 @@ class Security {
         unset($headers['host']);
         unset($headers['user-agent']);
 
+        // Apache basic auth stores credentials in PHP_AUTH_* and leaves
+        // HTTP_AUTHORIZATION empty. Rebuild the header so Request.getHeaders()
+        // can see it.
+        $authorization = self::authorizationHeader($serverVars);
+        if ($authorization !== '') {
+            $headers['authorization'] = $authorization;
+        }
+
         return $headers;
+    }
+
+    static function authorizationHeader($serverVars) {
+
+        if (!empty($serverVars['HTTP_AUTHORIZATION'])) {
+            return $serverVars['HTTP_AUTHORIZATION'];
+        }
+
+        if (!empty($serverVars['REDIRECT_HTTP_AUTHORIZATION'])) {
+            return $serverVars['REDIRECT_HTTP_AUTHORIZATION'];
+        }
+
+        if (!empty($serverVars['PHP_AUTH_DIGEST'])) {
+            return $serverVars['PHP_AUTH_DIGEST'];
+        }
+
+        if (isset($serverVars['PHP_AUTH_USER'])) {
+            $password = isset($serverVars['PHP_AUTH_PW']) ? $serverVars['PHP_AUTH_PW'] : '';
+            return 'Basic ' . base64_encode($serverVars['PHP_AUTH_USER'] . ':' . $password);
+        }
+
+        return '';
     }
 
     // Fetch policy using 'sec-fetch-*' headers
