@@ -108,11 +108,11 @@ class Security {
             'headers' => self::initHttpRequestHeaders($_SERVER),
         ];
 
-        if (isset($data['headers']['content-type']) && $data['headers']['content-type'] == 'application/json') {
+        if (isset($data['headers']['content-type']) && self::isJsonContentType($data['headers']['content-type'])) {
 
             // Parse JSON
             $raw = file_get_contents("php://input");
-            $data['post'] = Tht::module('Json')->u_decode($raw);
+            $data['post'] = self::jsonDecode($raw);
             $data['post']['_raw'] = $raw;
         }
         else if (isset($HTTP_RAW_POST_DATA)) {
@@ -128,6 +128,13 @@ class Security {
         $data['env'] = $upEnv;
 
         return $data;
+    }
+
+    static function isJsonContentType($contentType) {
+
+        $mediaType = strtolower(trim(explode(';', (string) $contentType, 2)[0]));
+
+        return $mediaType == 'application/json';
     }
 
     static public function validateHttps() {
@@ -168,8 +175,8 @@ class Security {
 
         // Old browser.  Just deny 'accept: image' as a stopgap.
         if (!$site) {
-            $accept = Tht::getPhpGlobal('headers', 'accept');
-            if (preg_match('#image/#i', $site)) {
+            $accept = (string) Tht::getPhpGlobal('headers', 'accept');
+            if (preg_match('#image/#i', $accept)) {
                 Tht::error(403, 'Remote request not allowed.');
             }
             return;
@@ -334,12 +341,12 @@ class Security {
     static function randomHex($numDigits) {
         $hex = '';
         for ($i = 0; $i < $numDigits; $i += 1) {
-            $hex .= dechex(rand(0,15));
+            $hex .= dechex(random_int(0, 15));
         }
         return $hex;
     }
 
-    static function createUuid($isRandom=false) {
+    static function createUuid($isRandom=true) {
 
         // https://stackoverflow.com/questions/2040240/php-function-to-generate-v4-uuid
         if ($isRandom) {
@@ -533,7 +540,7 @@ class Security {
         $result = Tht::module('Result');
 
         if (!$sAllowExtensions || !is_string($sAllowExtensions)) {
-            $this->error("Input field `$key` with validation type `file` requires an `ext` rule with a comma-delimited list of allowed extensions.");
+            self::error("Input field `$fileKey` with validation type `file` requires an `ext` rule with a comma-delimited list of allowed extensions.");
         }
         $allowExtensions = preg_split('/\s*,\s*/', $sAllowExtensions);
 
@@ -630,7 +637,7 @@ class Security {
 
         $moveOk = move_uploaded_file($file['tmp_name'], $sNewPath);
         if (!$moveOk) {
-            Tht::error("Unable to move uploaded file for input field: `$key`  To Path: `$sNewPath`");
+            Tht::error("Unable to move uploaded file for input field: `$fileKey`  To Path: `$sNewPath`");
         }
 
         return $result->u_ok(new FileTypeString($sNewPath));
@@ -638,26 +645,32 @@ class Security {
 
     static function validateUploadedMimeType($actualMime, $extMime) {
 
-        list($extMimeCat, $x) = explode('/', $extMime);
-        list($actualMimeCat, $x) = explode('/', $actualMime);
+        $actualMime = strtolower((string) $actualMime);
+        $extMime = strtolower((string) $extMime);
 
         if ($extMime == $actualMime) {
-            // exact match
             return true;
         }
-        else if ($actualMimeCat == 'text') {
-            // text is safe
-            // allow 'text/plain' for json files, which should be 'application/json'
+
+        $actualMimeCat = explode('/', $actualMime)[0];
+        $extMimeCat = explode('/', $extMime)[0];
+
+        // finfo often reports JSON, CSV, and XML as text/plain.
+        if ($actualMime == 'text/plain' && in_array($extMime, ['application/json', 'text/csv', 'text/xml', 'text/plain'])) {
             return true;
         }
-        else if ($actualMimeCat != 'application') {
-            // application must be a strict match
+
+        // These can execute in a browser. Require an exact MIME match.
+        $activeTypes = ['text/html', 'text/javascript', 'application/javascript', 'application/xhtml+xml', 'image/svg+xml'];
+        if (in_array($actualMime, $activeTypes) || in_array($extMime, $activeTypes)) {
             return false;
         }
-        else if ($actualMimeCat == $extMimeCat) {
-            // Match top-level category (e.g. 'text/html' = 'text')
-            // e.g. if we expect an image, we should get an image.
-            // This accounts for vagaries in actual mime types.
+
+        if ($actualMimeCat == 'text' && $extMimeCat == 'text') {
+            return true;
+        }
+
+        if ($actualMimeCat == 'application' && $extMimeCat == 'application') {
             return true;
         }
 
@@ -855,7 +868,9 @@ class Security {
 
         header('Cross-Origin-Resource-Policy: same-site');
 
-        header('Cross-Origin-Embedder-Policy: require-corp');
+        // require-corp blocks third-party scripts and assets that do not send
+        // Cross-Origin-Resource-Policy or CORS, including common embeds such as MailerLite.
+        // header('Cross-Origin-Embedder-Policy: require-corp');
         header('Cross-Origin-Opener-Policy: same-origin');
     }
 
@@ -916,7 +931,7 @@ class Security {
             // Illegal characters
             return false;
         }
-        else if (str_contains('&#', $sUrl)) {
+        else if (str_contains($sUrl, '&#')) {
             // No HTML escapes allowed
             return false;
         }

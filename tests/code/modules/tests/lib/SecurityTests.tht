@@ -1,0 +1,42 @@
+public fun run($t) {
+
+    $t.section('Security')
+
+    $okUrl = Php.call('o/Security::validateUserUrl', 'https://example.com/path')
+    $t.ok($okUrl, 'validateUserUrl - ok')
+
+    $escapedUrl = 'https://example.com/&#106;avascript:alert(1)'
+    $badUrl = Php.call('o/Security::validateUserUrl', $escapedUrl)
+    $t.ok(!$badUrl, 'validateUserUrl - html escape')
+
+    $png = Php.call('o/Security::validateUploadedMimeType', 'image/png', 'image/png')
+    $t.ok($png, 'mime - exact image')
+
+    $svgAsPng = Php.call('o/Security::validateUploadedMimeType', 'image/svg+xml', 'image/png')
+    $t.ok(!$svgAsPng, 'mime - svg as png')
+
+    $svg = Php.call('o/Security::validateUploadedMimeType', 'image/svg+xml', 'image/svg+xml')
+    $t.ok($svg, 'mime - svg exact')
+
+    $htmlAsText = Php.call('o/Security::validateUploadedMimeType', 'text/html', 'text/plain')
+    $t.ok(!$htmlAsText, 'mime - html as text')
+
+    $jsonAsText = Php.call('o/Security::validateUploadedMimeType', 'text/plain', 'application/json')
+    $t.ok($jsonAsText, 'mime - json as text/plain')
+
+    $cssAsText = Php.call('o/Security::validateUploadedMimeType', 'text/css', 'text/plain')
+    $t.ok($cssAsText, 'mime - text category')
+
+    $hex = Php.call('o/Security::randomHex', 8)
+    $t.ok($hex.match(rx'^[0-9a-f]{8}$'), 'randomHex')
+
+    $t.ok(Php.call('o/Security::isJsonContentType', 'application/json'), 'json content type')
+    $charsetType = 'application/json; charset=utf-8'
+    $t.ok(Php.call('o/Security::isJsonContentType', $charsetType), 'json content type - charset')
+    $compactType = 'Application/JSON;charset=UTF-8'
+    $t.ok(Php.call('o/Security::isJsonContentType', $compactType), 'json content type - case')
+    $t.ok(!Php.call('o/Security::isJsonContentType', 'text/plain'), 'json content type - text')
+    $t.ok(!Php.call('o/Security::isJsonContentType', 'application/jsonp'), 'json content type - jsonp')
+
+    return $t
+}

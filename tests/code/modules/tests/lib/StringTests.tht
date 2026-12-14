@@ -351,6 +351,9 @@ public fun run($t) {
     $t.ok($fp == 'this is a message'.fingerprint(), 'fingerprint')
 
     $t.ok(String.randomToken(10).match(rx'[a-z0-9]{10}'), 'randomToken')
+    $uuid = String.uniqueId()
+    $t.ok($uuid.match(rx'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'), 'uniqueId')
+    $t.ok($uuid != String.uniqueId(), 'uniqueId - distinct')
 
     $str = 'Hello World! { "a": 123 }'
     $b64 = $str.toEncoding('base64')
