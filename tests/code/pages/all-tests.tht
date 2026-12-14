@@ -29,9 +29,8 @@
 //    _coreDevMode: false
 //    showPerfPanel: true
 //
-// Some tests will be turned off (error handling, etc.) since the purpose is to measure the calls a typical app would make.
-//
-// When benchmarking with command-line 'ab' utility, add `&bench=true` to the url
+// When benchmarking with command-line 'ab' utility, add `&bench=true` to the url.
+// Bench mode skips error handling, network calls, and other artificially slow tests.
 
 fun main {
 
@@ -106,7 +105,7 @@ fun runFile($t:o, $file:s) {
 fun runAll($t:o) {
 
     foreach getDirs() as $dir {
-        // Error tests only exercise failure paths, which this mode already skips.
+        // Error tests only exercise failure paths, which bench mode already skips.
         if $dir == 'errors' && $t.skipSlowTests() {
             continue
         }

@@ -8,7 +8,7 @@ public fun run($t) {
     $head = Net.httpHead(url'http://example.com')
 
     $t.ok($head.status == 200, 'head - status')
-    $t.ok($head.date.zClassName() == 'Date', 'head - date')
+    $t.ok($head.hasKey('date') && $head.date.zClassName() == 'Date', 'head - date')
 
     $t.ok(Net.httpHead(url'https://badhost.blah').status == 0, 'head - bad host')
 

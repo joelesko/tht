@@ -25,7 +25,7 @@ class u_Test extends OStdModule {
     }
 
     function u_skip_slow_tests() {
-        return Tht::module('Perf')->u_is_active() || $this->isBenchmarkMode;
+        return $this->isBenchmarkMode;
     }
 
     function u_is_benchmark_mode() {
@@ -94,8 +94,8 @@ class u_Test extends OStdModule {
 
         $this->ARGS('css', func_get_args());
 
-        if (Tht::module('Perf')->isActive() || $this->isBenchmarkMode) {
-            return $this->skip('Perf Panel ON | ' . $desc);
+        if ($this->isBenchmarkMode) {
+            return $this->skip('Bench mode | ' . $desc);
         }
 
         if (!$matchError) {
@@ -175,8 +175,8 @@ class u_Test extends OStdModule {
 
     function u_parser_error($code, $match, $msg=null) {
 
-        if (Tht::module('Perf')->isActive() || $this->isBenchmarkMode) {
-            return $this->skip('Perf Panel ON | ' . $match);
+        if ($this->isBenchmarkMode) {
+            return $this->skip('Bench mode | ' . $match);
         }
 
         $dies = $this->parserDies($code, $match);
@@ -189,8 +189,8 @@ class u_Test extends OStdModule {
 
     function u_parser_ok($code, $msg) {
 
-        if (Tht::module('Perf')->isActive() || $this->isBenchmarkMode) {
-            return $this->skip('Perf Panel ON | ' . $msg);
+        if ($this->isBenchmarkMode) {
+            return $this->skip('Bench mode | ' . $msg);
         }
 
         $dies = false;
