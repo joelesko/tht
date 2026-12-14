@@ -72,7 +72,6 @@ trait ThtInit {
         self::loadLib('lib/core/runtime/Security.php');
 
         self::loadLib('lib/core/utils/GlobalFunctions.php');
-        self::loadLib('lib/core/utils/StringReader.php');
 
         self::loadLib('lib/stdlib/classes/_index.php');
         self::loadLib('lib/stdlib/modules/_index.php');

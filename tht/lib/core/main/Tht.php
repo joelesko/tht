@@ -166,6 +166,8 @@ class Tht {
 
     static public function getInfoDump() {
 
+        self::ensureAuthorizationHeader('*');
+
         $copy = self::$data;
 
         $copy['tht'] = [
@@ -179,7 +181,35 @@ class Tht {
         return $copy;
     }
 
+    // Basic auth is uncommon, so rebuild Authorization only when headers are read.
+    // Apache stores those credentials in PHP_AUTH_* and leaves HTTP_AUTHORIZATION empty.
+    static private function ensureAuthorizationHeader($key) {
+
+        if ($key !== '*' && $key !== 'authorization') {
+            return;
+        }
+
+        if (!isset(self::$data['requestData']['headers']) || !isset(self::$data['requestData']['server'])) {
+            return;
+        }
+
+        if (isset(self::$data['requestData']['headers']['authorization'])) {
+            return;
+        }
+
+        $authorization = Security::authorizationHeader(self::$data['requestData']['server']);
+        if ($authorization === '') {
+            return;
+        }
+
+        self::$data['requestData']['headers']['authorization'] = Security::sanitizeInputString($authorization);
+    }
+
     static public function getPhpGlobal($g, $key, $def='') {
+
+        if ($g === 'headers') {
+            self::ensureAuthorizationHeader($key);
+        }
 
         if (!isset(self::$data['requestData'][$g])) {
             return $def;
@@ -193,8 +223,6 @@ class Tht {
             }
             $val = $val[$key];
         }
-
-        $val = Security::sanitizeInputString($val);
 
         return $val;
     }

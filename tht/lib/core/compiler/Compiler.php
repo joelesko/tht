@@ -148,6 +148,7 @@ class Compiler {
         self::$didCompile = true;
         self::updateAppCompileTime();
 
+        Tht::loadLib('lib/core/utils/StringReader.php');
         Tht::loadLib('lib/core/compiler/_index.php');
 
         $rawSource   = self::readSourceFile($sourceFile);
@@ -163,6 +164,7 @@ class Compiler {
 
     static function parseString($source) {
 
+        Tht::loadLib('lib/core/utils/StringReader.php');
         Tht::loadLib('lib/core/compiler/_index.php');
 
         $source .= "\n";

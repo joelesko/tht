@@ -312,12 +312,17 @@ class FileCacheDriver extends CacheDriver {
 
          $path = $this->path($k);
 
-         if (file_exists($path)) {
-            return file_get_contents($path);
-         }
-         else {
+         // THT turns PHP warnings into errors, so trap a missing cache file
+         // instead of calling file_exists() and then reading it.
+         ErrorHandler::startTrapErrors();
+         $data = file_get_contents($path);
+         $missing = ErrorHandler::endTrapErrors();
+
+         if ($missing || $data === false) {
              return null;
          }
+
+         return $data;
     }
 
     function set($k, $v, $ttlSecs) {

@@ -18,8 +18,14 @@ trait ThtConfig {
 
     static private $isTimezoneError = false;
     static private $cachedTimezone = null;
+    static private $defaultConfig = null;
+    static private $thtConfigCache = [];
 
     static private function getDefaultConfig() {
+
+        if (self::$defaultConfig !== null) {
+            return self::$defaultConfig;
+        }
 
         $default = [
 
@@ -84,14 +90,14 @@ trait ThtConfig {
             ]
         ];
 
-        return $default;
+        self::$defaultConfig = $default;
+
+        return self::$defaultConfig;
     }
 
     static private function initAppConfig() {
 
         $perfTask = Tht::module('Perf')->u_start('tht.initAppConfig');
-
-        // TODO: only validate if reading an un-cached file
 
         $appFile = self::$APP_FILE['configFile'];
         $appConfig = self::module('Jcon')->u_parse_file($appFile);
@@ -107,9 +113,34 @@ trait ThtConfig {
             $appConfig = $appConfig->u_merge($envConfig, OMap::create(['deep' => true]));
         }
 
-        self::$data['config'] = $appConfig;
+        self::$data['config'] = self::applyDefaultConfig($appConfig);
+        self::$thtConfigCache = [];
+        Tht::module('Perf')->resetActiveCache();
 
         $perfTask->u_stop();
+    }
+
+    // Fill missing config keys once so later lookups do not rebuild defaults.
+    static private function applyDefaultConfig($config) {
+
+        $defaults = self::getDefaultConfig();
+
+        foreach ($defaults as $section => $defaultVal) {
+            if (!isset($config[$section])) {
+                $config[$section] = is_array($defaultVal) ? OMap::create($defaultVal) : $defaultVal;
+                continue;
+            }
+
+            if (($section === 'tht' || $section === 'logs') && is_array($defaultVal)) {
+                foreach ($defaultVal as $key => $value) {
+                    if (!isset($config[$section][$key])) {
+                        $config[$section][$key] = $value;
+                    }
+                }
+            }
+        }
+
+        return $config;
     }
 
     static private function validateAppConfig($config, $file, $isTop) {
@@ -161,9 +192,21 @@ trait ThtConfig {
 
         $args = func_get_args();
 
+        // Cache single-key reads after config is loaded. compressOutput and
+        // optimizeAssets are read more than once on a typical HTML response.
+        if (count($args) === 1 && self::$data['config'] && isset(self::$thtConfigCache[$args[0]])) {
+            return self::$thtConfigCache[$args[0]];
+        }
+
         array_unshift($args, 'tht');
 
-        return self::getTopConfig($args);
+        $val = self::getTopConfig($args);
+
+        if (count($args) === 2 && self::$data['config']) {
+            self::$thtConfigCache[$args[1]] = $val;
+        }
+
+        return $val;
     }
 
     // Get user 'app'-level config

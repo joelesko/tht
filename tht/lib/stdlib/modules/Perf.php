@@ -11,16 +11,26 @@ class u_Perf extends OStdModule {
     private $tasks = [];
     private $forceActive = false;
     private $taskCounts = [];
+    private $activeCache = null;
 
     static private $MIN_TASK_THRESHOLD_MS = 0.1;
+    static private $inactiveTask = null;
 
     function isActive() {
 
-        $show = Tht::getThtConfig('showPerfPanel') || $this->forceActive;
-        if ($show && Security::isDev()) {
-            return true;
+        if ($this->activeCache !== null) {
+            return $this->activeCache;
         }
-        return false;
+
+        $show = Tht::getThtConfig('showPerfPanel') || $this->forceActive;
+        $this->activeCache = $show && Security::isDev();
+
+        return $this->activeCache;
+    }
+
+    function resetActiveCache() {
+
+        $this->activeCache = null;
     }
 
     function u_is_active() {
@@ -42,6 +52,7 @@ class u_Perf extends OStdModule {
         $this->ARGS('b', func_get_args());
 
         $this->forceActive = $onOff;
+        $this->resetActiveCache();
 
         return NULL_NORETURN;
     }
@@ -56,7 +67,10 @@ class u_Perf extends OStdModule {
     function start($taskId, $value='') {
 
         if (!$this->isActive()) {
-            return new u_Perf_Task();
+            if (!self::$inactiveTask) {
+                self::$inactiveTask = new u_Perf_Task();
+            }
+            return self::$inactiveTask;
         }
 
         $value = Tht::stripAppRoot($value);

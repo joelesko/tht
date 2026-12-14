@@ -547,6 +547,11 @@ class AssetOptimizer {
             return $plainText;
         }
 
+        // Skip the full URL scan when the output has no optimizable asset.
+        if (!preg_match('/\.(?:css|js|png|jpe?g)(?![a-z0-9])/i', $plainText)) {
+            return $plainText;
+        }
+
         if (in_array('images', $configFlags)) {
             $altHelpMsg = 'Other Solution: // Remove `images` from `optimizeAssets` in `config/app.jcon`. (Ex: optimizeAssets: minify|gzip)';
             Tht::checkRequiredPhpLib('gd', $altHelpMsg);

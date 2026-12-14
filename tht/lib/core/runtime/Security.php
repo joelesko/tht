@@ -141,11 +141,15 @@ class Security {
         }
 
         // Make env all uppercase, to be case-insensitive
-        $upEnv = $data['env'];
-        foreach ($data['env'] as $k => $v) {
+        $upEnv = is_array($data['env']) ? $data['env'] : [];
+        foreach ($upEnv as $k => $v) {
             $upEnv[strtoupper($k)] = $v;
         }
         $data['env'] = $upEnv;
+
+        foreach (['get', 'post', 'cookie', 'files', 'server', 'env', 'headers'] as $group) {
+            $data[$group] = self::sanitizeInputString($data[$group]);
+        }
 
         return $data;
     }
@@ -199,14 +203,6 @@ class Security {
         unset($headers['accept-language']);
         unset($headers['host']);
         unset($headers['user-agent']);
-
-        // Apache basic auth stores credentials in PHP_AUTH_* and leaves
-        // HTTP_AUTHORIZATION empty. Rebuild the header so Request.getHeaders()
-        // can see it.
-        $authorization = self::authorizationHeader($serverVars);
-        if ($authorization !== '') {
-            $headers['authorization'] = $authorization;
-        }
 
         return $headers;
     }

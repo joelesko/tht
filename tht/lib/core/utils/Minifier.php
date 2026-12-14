@@ -2,6 +2,8 @@
 
 namespace o;
 
+Tht::loadLib('lib/core/utils/StringReader.php');
+
 class Minifier extends StringReader {
 
     private $out = '';
