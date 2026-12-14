@@ -62,5 +62,17 @@ public fun run($t) {
     $httpProxy = Php.call('o/Security::requestIsHttps', '', 80, 'http', '127.0.0.1')
     $t.ok(!$httpProxy, 'https - local proxy http')
 
+    $apiOpen = Php.call('o/Security::skipApiPostChecks', '/api/echo', '')
+    $t.ok($apiOpen, 'api post - no session cookie')
+
+    $apiCookie = Php.call('o/Security::skipApiPostChecks', '/api/echo', 'abc123')
+    $t.ok(!$apiCookie, 'api post - session cookie')
+
+    $pageOpen = Php.call('o/Security::skipApiPostChecks', '/misc/form-login', '')
+    $t.ok(!$pageOpen, 'page post - no session cookie')
+
+    $apiRoot = Php.call('o/Security::skipApiPostChecks', '/api', '')
+    $t.ok(!$apiRoot, 'api post - path without slash')
+
     return $t
 }

@@ -723,9 +723,12 @@ class Security {
             return;
         }
 
-        // Make an exception for API calls
+        // API clients without a session cookie can POST without CSRF.
+        // A request that sends the session cookie keeps the normal POST checks.
         $path = Tht::module('Request')->u_get_url()->u_get_path();
-        if (strpos($path, '/api/') === 0) {
+        $sessionKey = Tht::module('Session')->sessionIdName;
+        $sessionCookie = Tht::getPhpGlobal('cookie', $sessionKey);
+        if (self::skipApiPostChecks($path, $sessionCookie)) {
             return;
         }
 
@@ -742,6 +745,11 @@ class Security {
                 Tht::module('Output')->u_send_error(403, 'Invalid or Missing \'csrfToken\' Field');
             }
         }
+    }
+
+    static function skipApiPostChecks($path, $sessionCookie) {
+
+        return strpos($path, '/api/') === 0 && $sessionCookie === '';
     }
 
     static function isGetRequest() {
