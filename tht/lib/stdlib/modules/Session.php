@@ -157,6 +157,21 @@ class u_Session extends OStdModule {
         return OList::create($list);
     }
 
+    // Load flash the way the next request does. Tests use this after setFlash().
+    function u_z_load_flash() {
+
+        $this->ARGS('', func_get_args());
+
+        $this->startSession();
+        $this->flashData = [];
+        if (isset($_SESSION[$this->flashKey])) {
+            $this->flashData = $_SESSION[$this->flashKey];
+            unset($_SESSION[$this->flashKey]);
+        }
+
+        return NULL_NORETURN;
+    }
+
     function u_get_flash($key, $default='') {
 
         $this->ARGS('s*', func_get_args());

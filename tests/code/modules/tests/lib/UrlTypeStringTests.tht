@@ -62,7 +62,8 @@ public fun run($t) {
 
     $relUrl = url'/dir/page?a=123'
     $absUrl = $relUrl.toAbsolute()
-    $t.ok($absUrl.renderString().contains('http://localhost'), 'relative to absolute')
+    $expectedAbs = Request.getUrl().getOrigin() ~ '/dir/page?a=123'
+    $t.ok($absUrl.renderString() == $expectedAbs, 'relative to absolute')
 
     $localRelUrl = url'/dir/page?a=123'
     $localAbsUrl = url'/dir/page?a=123'.toAbsolute()

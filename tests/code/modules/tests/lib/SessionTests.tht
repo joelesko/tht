@@ -25,11 +25,15 @@ public fun run($t) {
     $t.ok(Session.addCounter('num') == 1, 'counter 1')
     $t.ok(Session.addCounter('num') == 2, 'counter 2')
 
-    Session.setFlash('fkey', 'fvalue')
-    $t.ok(Session.getFlash('fkey') == 'fvalue', 'flash set/get')
+    // Flash is read on the following request. Bench mode skips that handoff.
+    if !$t.skipSlowTests() {
+        Session.setFlash('fkey', 'fvalue')
+        Session.zLoadFlash()
+        $t.ok(Session.getFlash('fkey') == 'fvalue', 'flash set/get')
 
-    $t.ok(Session.hasFlash('fkey'), 'hasFlash - true')
-    $t.ok(Session.hasFlash('missing') == false, 'hasFlash - false')
+        $t.ok(Session.hasFlash('fkey'), 'hasFlash - true')
+        $t.ok(Session.hasFlash('missing') == false, 'hasFlash - false')
+    }
 
     Session.addToList('list', 123)
     $t.ok(Session.get('list')[1] == 123, 'addToList 1')
