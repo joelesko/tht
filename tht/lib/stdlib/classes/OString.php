@@ -528,8 +528,11 @@ class OString extends OVar implements \ArrayAccess {
         $result = $this->_match('match', $regex, $sGroupNames);
 
         if ($result === false) {
-            // Even if the pattern has capture groups, return an empty string, because otherwise
-            // we'd have to parse the pattern itself to see whether to return {} or ''.
+            // A miss returns {} when the pattern has capture groups, so the result stays a map.
+            // {} is falsey, same as the empty string returned when there are no groups.
+            if ($sGroupNames !== '' || $regex->hasCaptureGroups()) {
+                return OMap::create([]);
+            }
             return '';
         }
         else if (!isset($result['indexOf'])) {

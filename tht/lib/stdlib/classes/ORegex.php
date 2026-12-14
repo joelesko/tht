@@ -82,6 +82,20 @@ class ORegex extends OVar {
         return $this->startIndex;
     }
 
+    // True when the pattern has a capturing group, including named groups.
+    // The empty alternative makes the probe match. PREG_PATTERN_ORDER keeps a
+    // slot for each capture group. The newline ends an x-flag comment before
+    // the wrapper closes.
+    function hasCaptureGroups() {
+
+        $probe = '/(?:' . $this->getRawPattern() . "\n" . ')|/u' . $this->flags;
+        if (preg_match_all($probe, '', $groups, PREG_PATTERN_ORDER) === false) {
+            return false;
+        }
+
+        return count($groups) > 1;
+    }
+
     function addFlag($flag) {
 
         if (strpos($this->flags, $flag) === false) {

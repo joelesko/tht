@@ -38,7 +38,7 @@ class OPassword extends OClass {
             $this->error("1st argument must be a Regex string `r'...'`");
         }
 
-        return v($this->plainText)->u_match($match) !== '';
+        return Runtime::truthy(v($this->plainText)->u_match($match));
     }
 
     function u_check($correctHash) {

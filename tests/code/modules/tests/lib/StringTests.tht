@@ -515,7 +515,22 @@ public fun run($t) {
 
     $t.ok(!$m.match(rx'bad'), 'no match')
     $t.ok($m.match(rx'bad') == '', 'no match returns empty str')
-    $t.ok($m.match(rx'(bad)') == '', 'no match + group returns empty str')
+
+    $missGroup = $m.match(rx'(bad)')
+    $t.ok($missGroup.isMap() && $missGroup.isEmpty(), 'no match + group returns empty map')
+    $t.ok(!$missGroup, 'no match + group is falsey')
+    $t.ok($missGroup[1] == null, 'no match + group index is null')
+    $t.ok(($missGroup ? $missGroup[1] : '') == '', 'no match + group ternary')
+    $t.ok($m.match(rx'(?:bad)') == '', 'no match + non-capturing group returns empty str')
+    $t.ok($m.match(rx'\(bad\)') == '', 'no match + escaped parens returns empty str')
+    $t.ok($m.match(rx'[(]bad') == '', 'no match + paren in class returns empty str')
+    $t.ok($m.match(rx'(bad)', 'word').isEmpty(), 'no match + named group returns empty map')
+    $t.ok($m.match(rx'bad # (no)'x) == '', 'no match + x comment returns empty str')
+    $t.ok($m.match(rx'(bad) # (no)'x).isEmpty(), 'no match + x comment group returns empty map')
+
+    $test = 'abcdef'
+    $match = $test.match(rx'zzz(.*?)zzz')[1] ||: 'miss'
+    $t.ok($match == 'miss', 'no match + group index orval')
 
     $m = '''
         Start of multi-line string
