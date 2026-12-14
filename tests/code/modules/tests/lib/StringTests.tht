@@ -602,6 +602,13 @@ public fun run($t) {
     $t.ok($escTicks.replace(rx'\`(\w+)\`', 'THERE') == 'hello THERE', 'escaped backticks')
 
     $t.ok('ab  cd e'.replace(rx'\s+', '-') == 'ab-cd-e', 'replace')
+    $t.ok('<p> \n</p>'.replace(rx'<p> \n<\/p>', '') == '', 'replace - escaped slash')
+    $t.ok('<p> \n</p>'.replace(rx'<p> \n</p>', '') == '', 'replace - bare slash')
+    $t.ok('<p>x</p>'.match(rx'<p>.*?<\/p>') == '<p>x</p>', 'match - escaped slash')
+    $t.ok('a/b'.startsWith(rx'a/b'), 'startsWith - bare slash')
+    $t.ok('a/b'.startsWith(rx'a\/b'), 'startsWith - escaped slash')
+    $t.ok('a~b'.match(rx'a~b') == 'a~b', 'match - tilde')
+    $t.ok('a~b'.match(rx'a\~b') == 'a~b', 'match - escaped tilde')
 
     $dollar = '123$foo$'.replace(rx'(\d+)\$foo\$', 'dollar:$1')
     $t.ok($dollar == 'dollar:123', 'regex with $')

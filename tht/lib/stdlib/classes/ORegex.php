@@ -52,8 +52,32 @@ class ORegex extends OVar {
 
     function getRawPattern() {
 
-        $pat = str_replace('/', '\\/', $this->pattern);
-        return $pat;
+        // Escape only a slash that is not already escaped. A pattern such as
+        // <\/p> already protects the delimiter, and escaping it again would
+        // turn the slash into the end of the regex.
+        $pat = $this->pattern;
+        $out = '';
+        $len = strlen($pat);
+        $slashes = 0;
+
+        for ($i = 0; $i < $len; $i++) {
+            $c = $pat[$i];
+            if ($c === '\\') {
+                $slashes++;
+                $out .= $c;
+                continue;
+            }
+
+            if ($c === '/' && $slashes % 2 === 0) {
+                $out .= '\\/';
+            }
+            else {
+                $out .= $c;
+            }
+            $slashes = 0;
+        }
+
+        return $out;
     }
 
     function setPattern($pat) {
