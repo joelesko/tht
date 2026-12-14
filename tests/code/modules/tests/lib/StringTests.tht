@@ -19,6 +19,16 @@ public fun run($t) {
     $t.ok($ml.contains('multiline\nstring'), 'multiline')
     $t.parserError('$ml = ```\n noindent\n```', 'Please indent line')
 
+    $foo = '''
+        something something \n
+    '''
+    $t.ok($foo.trim() == 'something something \\n', 'multiline keeps literal \\n')
+
+    $escapedNl = '''
+        something something \\n
+    '''
+    $t.ok($escapedNl.trim() == 'something something \\n', 'multiline escaped \\\\n')
+
 
     $t.section('String Concatenation')
 

@@ -332,6 +332,10 @@ class Tokenizer extends StringReader {
                     return '`';
                 }
                 else if ($next == 'n') {
+                    // Multiline strings keep a literal backslash-n.
+                    if ($this->inMultiLineString) {
+                        return "\\n";
+                    }
                     return "\n";
                 }
                 else if ($next == 't') {
@@ -605,7 +609,7 @@ class Tokenizer extends StringReader {
         }
     }
 
-    // e.g. 'hello' or '''multiline\nstring'''
+    // e.g. 'hello' or '''multiline string'''
     function handleString($c) {
 
         $str = '';
