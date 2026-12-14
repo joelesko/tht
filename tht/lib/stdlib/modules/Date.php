@@ -5,6 +5,8 @@ namespace o;
 class u_Date extends OStdModule {
 
     private $locale = null;
+    private $nameFormatter = null;
+    private $nameFormatterLocale = false;
 
     static function getDateArg($argDate) {
 
@@ -29,15 +31,7 @@ class u_Date extends OStdModule {
 
     function getLocalizedParts($ts) {
 
-        $formatter = new \IntlDateFormatter(
-            $this->locale,
-            \IntlDateFormatter::FULL,
-            \IntlDateFormatter::FULL,
-            null,
-            null,
-            'EEEE^^EEE^^MMMM^^MMM'
-        );
-        $fmt = explode('^^', $formatter->format($ts));
+        $fmt = explode('^^', $this->getNameFormatter()->format($ts));
 
         return [
             'dayLong'    => $fmt[0],
@@ -45,6 +39,26 @@ class u_Date extends OStdModule {
             'monthLong'  => $fmt[2],
             'monthShort' => $fmt[3],
         ];
+    }
+
+    // Reuse one formatter per locale. Building IntlDateFormatter is the slow part.
+    function getNameFormatter() {
+
+        if ($this->nameFormatter && $this->nameFormatterLocale === $this->locale) {
+            return $this->nameFormatter;
+        }
+
+        $this->nameFormatter = new \IntlDateFormatter(
+            $this->locale,
+            \IntlDateFormatter::FULL,
+            \IntlDateFormatter::FULL,
+            null,
+            null,
+            'EEEE^^EEE^^MMMM^^MMM'
+        );
+        $this->nameFormatterLocale = $this->locale;
+
+        return $this->nameFormatter;
     }
 
     function u_now() {
@@ -105,12 +119,13 @@ class u_Date extends OStdModule {
             'short' => false,
         ]);
 
-        $field = $flags['short'] ? 'monthNameShort' : 'monthName';
+        $part = $flags['short'] ? 'monthShort' : 'monthLong';
 
         $list = OList::create([]);
         foreach (range(1, 12) as $num) {
-            $date = Tht::module('Date')->u_create('2033-' . $num);
-            $list []= $date->u_get($field);
+            $date = $this->u_create('2033-' . $num);
+            $locParts = $this->getLocalizedParts($date->u_unix_time());
+            $list []= $locParts[$part];
         }
 
         return $list;
@@ -253,6 +268,11 @@ class u_Date_Object extends OClass {
 
         $str = $this->dti->format($format);
 
+        // Numeric formats do not need localized day or month names.
+        if (!$this->formatNeedsLocale($format)) {
+            return $str;
+        }
+
         // Use strftime to get month/day names by locale
         $ts = $this->dti->getTimestamp();
 
@@ -264,6 +284,24 @@ class u_Date_Object extends OClass {
         $str = str_replace($this->dti->format('D'), $locParts['dayShort'], $str);
 
         return $str;
+    }
+
+    function formatNeedsLocale($format) {
+
+        $len = strlen($format);
+        for ($i = 0; $i < $len; $i++) {
+            if ($format[$i] === '\\') {
+                $i += 1;
+                continue;
+            }
+
+            $ch = $format[$i];
+            if ($ch === 'F' || $ch === 'M' || $ch === 'l' || $ch === 'D') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     function u_set_timezone($tzStr) {
@@ -353,9 +391,22 @@ class u_Date_Object extends OClass {
 
         $this->ARGS('s', func_get_args());
 
-        $map = $this->u_to_map();
+        $fields = [
+            'second',
+            'minute',
+            'hour',
+            'month',
+            'year',
+            'day',
+            'dayOfWeek',
+            'dayOfYear',
+            'dayName',
+            'dayNameShort',
+            'monthName',
+            'monthNameShort',
+        ];
 
-        if (!isset($map[$field])) {
+        if (!in_array($field, $fields)) {
             $alias = [
                 'sec'  => 'second',
                 'min'  => 'minute',
@@ -369,11 +420,40 @@ class u_Date_Object extends OClass {
                 'daynamelong' => 'dayName',
                 'monthnamelong' => 'monthName',
             ];
-            $suggest = ErrorHandler::getFuzzySuggest($field, unv($map->u_keys()), false, $alias);
+            $suggest = ErrorHandler::getFuzzySuggest($field, $fields, false, $alias);
             $this->error("Unknown date field: `$field`  $suggest");
         }
 
-        return $map[$field];
+        $numeric = $this->numericParts();
+        if (isset($numeric[$field])) {
+            return $numeric[$field];
+        }
+
+        $locParts = Tht::module('Date')->getLocalizedParts($this->dti->getTimestamp());
+        $nameFields = [
+            'dayName'        => 'dayLong',
+            'dayNameShort'   => 'dayShort',
+            'monthName'      => 'monthLong',
+            'monthNameShort' => 'monthShort',
+        ];
+
+        return $locParts[$nameFields[$field]];
+    }
+
+    function numericParts() {
+
+        $p = getdate($this->dti->getTimestamp());
+
+        return [
+            'second'    => $p['seconds'],
+            'minute'    => $p['minutes'],
+            'hour'      => $p['hours'],
+            'month'     => $p['mon'],
+            'year'      => $p['year'],
+            'day'       => $p['mday'],
+            'dayOfWeek' => $p['wday'],
+            'dayOfYear' => $p['yday'],
+        ];
     }
 
 
@@ -385,7 +465,7 @@ class u_Date_Object extends OClass {
 
         $this->validateDateField($field);
 
-        $map = $this->u_to_map();
+        $map = OMap::create($this->numericParts());
         $map[$field] = $value;
 
         return Tht::module('Date')->u_create($map);
