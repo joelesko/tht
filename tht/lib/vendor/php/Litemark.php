@@ -256,13 +256,47 @@ class LitemarkParser {
 
     function clearPara() {
 
-        if (count($this->paraLines)) {
-
-            $this->html = array_merge($this->html, ['<p>'], $this->paraLines, ['</p>']);
-            $this->numParas += 1;
-
-            $this->paraLines = [];
+        if (!count($this->paraLines)) {
+            return;
         }
+
+        $lines = $this->paraLines;
+        $this->paraLines = [];
+
+        $run = [];
+        foreach ($lines as $line) {
+            if ($this->isBlockLine($line)) {
+                $this->flushParaRun($run);
+                $run = [];
+                $this->html []= $line;
+            }
+            else {
+                $run []= $line;
+            }
+        }
+
+        $this->flushParaRun($run);
+    }
+
+    function flushParaRun($run) {
+
+        if (!count($run)) {
+            return;
+        }
+
+        $this->html = array_merge($this->html, ['<p>'], $run, ['</p>']);
+        $this->numParas += 1;
+    }
+
+    function isBlockLine($html) {
+
+        // A <p> cannot contain these tags. Wrapping them makes the browser
+        // close the paragraph early and leave an empty <p> behind.
+        $blockTags = 'address|article|aside|blockquote|details|dialog|div|dl|fieldset'
+            . '|figcaption|figure|footer|form|h[1-6]|header|hgroup|hr|main|menu|nav'
+            . '|ol|p|pre|section|table|ul';
+
+        return (bool) preg_match('/<\/?(?:' . $blockTags . ')\b/i', $html);
     }
 
     function addParaLine($l) {

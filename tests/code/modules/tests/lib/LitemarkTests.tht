@@ -251,6 +251,36 @@ public fun run($t) {
     }
     $t.dies($lm, 'end in number', 'end with number')
 
+    $body = lm'''
+        Hello
+
+        [info | Note]
+
+        [hr]
+
+        [pbr]
+
+        After
+    '''
+    $blockOut = Litemark.parse($body, { features: ':blog' }).renderString()
+    $t.ok($blockOut.contains('<p>\nHello\n</p>'), 'block break keeps text paragraph')
+    $t.ok($blockOut.contains('<div class="alert" role="alert">Note</div>'), 'callout html')
+    $t.ok(!$blockOut.contains('<p>\n<div'), 'callout is not wrapped in p')
+    $t.ok(!$blockOut.contains('<p>\n<hr'), 'hr is not wrapped in p')
+    $t.ok(!$blockOut.contains('<p>\n<p>'), 'pbr is not wrapped in p')
+    $t.ok(!$blockOut.contains('<p>\n</p>'), 'no empty paragraph')
+    $t.ok($blockOut.contains('<p>\nAfter\n</p>'), 'text after block stays a paragraph')
+
+    $mixed = lm'''
+        Hello
+        [info | Note]
+        After
+    '''
+    $mixedOut = Litemark.parse($mixed, { features: ':blog' }).renderString()
+    $t.ok($mixedOut.contains('<p>\nHello\n</p>'), 'mixed block splits leading text')
+    $t.ok(!$mixedOut.contains('<p>\nHello\n<div'), 'mixed block is outside p')
+    $t.ok($mixedOut.contains('<p>\nAfter\n</p>'), 'mixed block splits trailing text')
+
     return $t
 }
 
