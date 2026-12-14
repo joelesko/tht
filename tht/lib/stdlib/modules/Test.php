@@ -36,15 +36,25 @@ class u_Test extends OStdModule {
 
         $this->ARGS('sb', func_get_args());
 
-        if ($this->perfTask) {
-            $this->perfTask->u_stop();
-        }
+        $this->u_end_section();
 
         if (!$skipPerfTask) {
             $this->perfTask = Tht::module('Perf')->u_start('test.section[' . $s . ']');
         }
 
         $this->out []= [ 'section' => $s ];
+
+        return $this;
+    }
+
+    function u_end_section() {
+
+        $this->ARGS('', func_get_args());
+
+        if ($this->perfTask) {
+            $this->perfTask->u_stop();
+            $this->perfTask = null;
+        }
 
         return $this;
     }
@@ -208,11 +218,11 @@ class u_Test extends OStdModule {
 
         $this->ARGS('', func_get_args());
 
-        if ($this->perfTask) {
-            $this->perfTask->u_stop();
-            $this->perfTask = null;
-        }
+        $this->u_end_section();
 
+        if ($this->u_is_benchmark_mode()) {
+            return new HtmlTypeString(Security::jsonEncode($this->stats));
+        }
 
         $this->u_section('Results', true);
 
@@ -245,10 +255,6 @@ class u_Test extends OStdModule {
         } else {
             $str .= "Passed:  " . $this->stats['numPassed'] . "\n";
             $str .= "Failed:  " . $this->stats['numFailed'] . "\n\n";
-        }
-
-        if ($this->u_is_benchmark_mode()) {
-            return new HtmlTypeString(Security::jsonEncode($this->stats));
         }
 
         return new HtmlTypeString ($str);

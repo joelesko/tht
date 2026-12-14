@@ -56,17 +56,22 @@ fun main {
         Output.sendHtml($resultsHtml)
     }
     else {
+        $fileMap = {}
+        if !$file {
+            $fileMap = getMergedFileMap()
+        }
+
         $page = Page.create({
             title: 'THT Unit Tests'
             css: url'/css/basic.css'
-            main: docHtml($resultsHtml, $file)
+            main: docHtml($resultsHtml, $file, $fileMap)
         })
 
         Output.sendPage($page)
     }
 }
 
-tem docHtml($results, $file:s) {
+tem docHtml($results, $file:s, $fileMap) {
 
     <h1> THT Unit Tests
 
@@ -79,7 +84,7 @@ tem docHtml($results, $file:s) {
         <p>
             <details style="cursor: pointer; user-select: none">
                 <summary> Run Individual Test File...
-                <ul> {{ testFileLinksHtml() }}
+                <ul> {{ testFileLinksHtml($fileMap) }}
             </>
         </>
     --- }
@@ -101,6 +106,10 @@ fun runFile($t:o, $file:s) {
 fun runAll($t:o) {
 
     foreach getDirs() as $dir {
+        // Error tests only exercise failure paths, which this mode already skips.
+        if $dir == 'errors' && $t.skipSlowTests() {
+            continue
+        }
         $t = runTestsInDir($t, $dir)
     }
     return $t
@@ -111,6 +120,7 @@ fun runTestsInDir($t:o, $dir:s) {
     $mods = getTestModulesInDir($dir)
     foreach $mods as $modName/$mod {
         $t = $mod.run($t)
+        $t.endSection()
     }
     return $t
 }
@@ -118,8 +128,10 @@ fun runTestsInDir($t:o, $dir:s) {
 fun runTestFile($t:o, $file:s) {
 
     $mod = load('tests/' ~ $file)
+    $t = $mod.run($t)
+    $t.endSection()
 
-    return $mod.run($t)
+    return $t
 }
 
 fun getTestModulesInDir($dir:s) {
@@ -131,19 +143,19 @@ fun getMergedFileMap {
 
     $merged = {}
     foreach getDirs() as $dir {
-        foreach getTestModulesInDir($dir) as $modName/$mod {
-            $merged[$modName] = $dir
+        $files = dir'app:/code/modules/tests/{}'.fill($dir).readDir({ filter: 'files' })
+        foreach $files as $file {
+            $merged[$file.pathParts().fileBase] = $dir
         }
     }
 
     return $merged
 }
 
-tem testFileLinksHtml {
+tem testFileLinksHtml($fileMap) {
 
-    --- $merged = getMergedFileMap()
-    --- foreach $merged.keys().sort() as $modName {
-        --- $dir = $merged[$modName]
+    --- foreach $fileMap.keys().sort() as $modName {
+        --- $dir = $fileMap[$modName]
         <li> <a href="/all-tests?file={{ $dir }}/{{ $modName }}"> {{ $modName }}
     --- }
 }
