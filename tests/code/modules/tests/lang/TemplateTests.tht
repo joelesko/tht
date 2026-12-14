@@ -38,6 +38,11 @@ public fun run($t) {
     $t.ok(tagsHtml(inCss()).renderString().contains('<style'), 'html - css style block')
     $t.ok(tagsHtml(inJs()).renderString().contains('<script'), 'html - js block')
     $t.ok(tagsHtml(entHtml()).renderString().contains('<p>2 &gt; 1</p>'), 'html - embed html')
+    $t.ok(bareHtml(entHtml()).renderString().contains('<p>2 &gt; 1</p>'), 'html - bare expression')
+    $classOut = classHtml(entHtml()).renderString()
+    $t.ok($classOut.contains('<div class="myClass"><p>2 &gt; 1</p></div>'), 'html - class expression')
+    $preText = preTextHtml().renderString()
+    $t.ok($preText.contains('<pre>my first line\nmy second line</pre>'), 'html - pre keeps nested text indent')
 
     $ls = html'<p>a &gt; c</p>'
     $t.ok(tagsHtml($ls).renderString().contains('<p>a &gt; c</p>'), 'html - TypeString')
@@ -131,6 +136,23 @@ tem expHtml($inner, $outer) {
 
 tem tagsHtml($exp) {
     {{ $exp }}
+}
+
+tem bareHtml($exp) {
+    {{ $exp }}
+}
+
+tem classHtml($exp) {
+    <.myClass>{{ $exp }}</>
+}
+
+tem nestedText {
+    my first line
+    my second line
+}
+
+tem preTextHtml {
+    <pre>{{ nestedText() }}</pre>
 }
 
 tem inCss {

@@ -161,7 +161,7 @@ class TemplateText extends OTemplate {
     protected $returnStringType = '';
 
     function postProcess($s) {
-        return $s;
+        return v($s)->u_trim_indent(OMap::create(['keepRelative' => true]));
     }
 }
 

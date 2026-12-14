@@ -281,9 +281,49 @@ public fun run($t) {
     $t.ok(!$mixedOut.contains('<p>\nHello\n<div'), 'mixed block is outside p')
     $t.ok($mixedOut.contains('<p>\nAfter\n</p>'), 'mixed block splits trailing text')
 
+    $lmBare = bareExprLm().renderString()
+    $t.ok($lmBare.contains('<p>Hello from html</p>'), 'lm template bare expression')
+    $t.ok(!$lmBare.contains('{{'), 'lm template bare expression interpolates')
+
+    $lmClass = classExprLm().renderString()
+    $t.ok($lmClass.contains('<div class="myClass"><p>Hello from html</p></div>'), 'lm template class expression')
+
+    $lmCode = codeLineLm().renderString()
+    $t.ok($lmCode.contains('from code'), 'lm template code line')
+    $t.ok(!$lmCode.contains('{{'), 'lm template code line interpolates')
+
+    $lmPre = preTextLm().renderString()
+    $t.ok($lmPre.contains('<pre>my first line\nmy second line</pre>'), 'lm template pre nested text')
+
     return $t
 }
 
+
+fun someHtml {
+    return html'<p>Hello from html</p>'
+}
+
+tem bareExprLm {
+    {{ someHtml() }}
+}
+
+tem classExprLm {
+    <.myClass>{{ someHtml() }}</>
+}
+
+tem codeLineLm {
+    --- $x = 'from code'
+    {{ $x }}
+}
+
+tem nestedText {
+    my first line
+    my second line
+}
+
+tem preTextLm {
+    <pre>{{ nestedText() }}</pre>
+}
 
 tem testLm {
 
