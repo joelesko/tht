@@ -99,37 +99,105 @@ class S_Assign extends S_Infix {
 //     }
 // }
 
-// ||, &&
+// ||
 class S_Logic extends S_Infix {
-    var $bindingPower = 20;
+    var $bindingPower = 26;
 }
 
-// !=, ==, >=, etc.
+// && binds tighter than ||, matching PHP.
+class S_LogicAnd extends S_Logic {
+    var $bindingPower = 28;
+}
+
+// < <= > >=. == and != use the equality level below bitwise.
 class S_Compare extends S_Infix {
-    var $bindingPower = 40;
+    var $bindingPower = 46;
+
+    function __construct($token, $parser, $type='') {
+        parent::__construct($token, $parser, $type);
+        $op = $token[TOKEN_VALUE];
+        if ($op == '==' || $op == '!=') {
+            $this->bindingPower = 36;
+        }
+    }
+
+    function asInner($p, $left) {
+
+        $this->space(' = ', 'infix');
+        $p->next();
+
+        // Non-associative: a second comparison cannot bind inside the right side.
+        $right = $p->parseExpression($this->bindingPower);
+        if (!$right) {
+            $p->error('Missing right-hand expression.');
+        }
+
+        $this->addKids([$left, $right]);
+
+        if ($this->token[TOKEN_VALUE] == '==' || $this->token[TOKEN_VALUE] == '!=') {
+            if ($left->preventYoda && !$right->preventYoda) {
+                $leftValue = $left->token[TOKEN_VALUE];
+                $eqValue = $this->token[TOKEN_VALUE];
+                $p->error("Literal value should go on the right side of the expression.  Try: (example) `\$a $eqValue $leftValue` instead of `$leftValue $eqValue \$a`", $left->token);
+            }
+        }
+
+        $next = $p->symbol;
+        if ($next instanceof S_Compare && $next->bindingPower == $this->bindingPower) {
+            $p->error("Can't chain comparison operators. Try: parentheses.");
+        }
+
+        return $this;
+    }
 }
 
-// <=>
-class S_CompareSpaceship extends S_Infix {
-    var $bindingPower = 41;
+// <=> shares the equality level, matching PHP.
+class S_CompareSpaceship extends S_Compare {
+    function __construct($token, $parser, $type='') {
+        parent::__construct($token, $parser, $type);
+        $this->bindingPower = 36;
+    }
 }
 
-// &&:, ||:, etc.
+// &&:, ||:, and ??: follow PHP &&, ||, and ??.
 class S_ValGate extends S_Infix {
     var $type = SymbolType::VALGATE;
-    var $bindingPower = 42;
+    var $bindingPower = 26;
+
+    function __construct($token, $parser, $type='') {
+        parent::__construct($token, $parser, $type);
+        $op = $token[TOKEN_VALUE];
+        if ($op == '&&:') {
+            $this->bindingPower = 28;
+        }
+        else if ($op == '??:') {
+            $this->bindingPower = 18;
+        }
+    }
 }
 
 // +>, +<, etc.
 class S_BitShift extends S_Infix {
     var $type = SymbolType::BITSHIFT;
-    var $bindingPower = 45;
+    var $bindingPower = 52;
 }
 
-// +&, +|, etc.
+// Bitwise binds tighter than ==, unlike PHP.
+// +& then +^ then +|, matching PHP's order among bitwise operators.
 class S_Bitwise extends S_Infix {
     var $type = SymbolType::BITWISE;
-    var $bindingPower = 46;
+    var $bindingPower = 40;
+
+    function __construct($token, $parser, $type='') {
+        parent::__construct($token, $parser, $type);
+        $op = $token[TOKEN_VALUE];
+        if ($op == '+&') {
+            $this->bindingPower = 44;
+        }
+        else if ($op == '+^') {
+            $this->bindingPower = 42;
+        }
+    }
 }
 
 

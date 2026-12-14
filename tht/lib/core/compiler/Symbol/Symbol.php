@@ -4,12 +4,21 @@ namespace o;
 
 Symbol::loadSymbols();
 
-// Precendence
-// 50  infix
-// 45  bitshift
-// 40  compare
-// 30  bitwise
-// 20  logic
+// Precedence, high to low. Matches PHP, except bitwise binds tighter than ==.
+// 64  **
+// 56  * / %
+// 54  + -
+// 52  shifts
+// 50  ~
+// 46  < <= > >=
+// 44  +&
+// 42  +^
+// 40  +|
+// 36  == != <=>
+// 28  && &&:
+// 26  || ||:
+// 18  ??:
+// 15  ?:
 // 10  assignment
 
 class Symbol {

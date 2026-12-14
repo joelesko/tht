@@ -216,7 +216,7 @@ class CompilerConstants {
         '<=>' => 'S_CompareSpaceship',
         '?'   => 'S_Ternary',
         '||'  => 'S_Logic',
-        '&&'  => 'S_Logic',
+        '&&'  => 'S_LogicAnd',
         '||:' => 'S_ValGate',
         '&&:' => 'S_ValGate',
         '??:' => 'S_ValGate',

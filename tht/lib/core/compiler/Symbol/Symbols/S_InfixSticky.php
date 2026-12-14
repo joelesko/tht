@@ -6,6 +6,7 @@ class S_InfixSticky extends Symbol {
 
     var $bindingPower = 80;
     var $type = SymbolType::INFIX;
+    var $rightAssoc = false;
 
     function asInner($p, $left) {
 
@@ -23,7 +24,8 @@ class S_InfixSticky extends Symbol {
             $p->error("Unexpected newline.  Try: Put `$infixValue` on next line to continue statement.");
         }
 
-        $right = $p->parseExpression($this->bindingPower);
+        $rightBp = $this->rightAssoc ? $this->bindingPower - 1 : $this->bindingPower;
+        $right = $p->parseExpression($rightBp);
         if (!$right) {
             $p->error('Missing right operand.');
         }
@@ -42,25 +44,26 @@ class S_Concat extends S_InfixSticky {
 
 // +, -, etc.
 class S_Add extends S_InfixSticky {
-    var $bindingPower = 51;
+    var $bindingPower = 54;
 
     // Unary + and -
     function asLeft($p) {
         $this->space('*!x');
         $p->next();
         $this->updateType(SymbolType::PREFIX);
-        $this->addKids([$p->parseExpression(70)]);
+        $this->addKids([$p->parseExpression(62)]);
         return $this;
     }
 }
 
 // *, /, etc.
 class S_Multiply extends S_InfixSticky {
-    var $bindingPower = 52;
+    var $bindingPower = 56;
 }
 
-// **, etc.
+// **, right associative, tighter than unary operators.
 class S_Power extends S_InfixSticky {
-    var $bindingPower = 53;
+    var $bindingPower = 64;
+    var $rightAssoc = true;
 }
 

@@ -139,6 +139,8 @@ public fun run($t) {
         .parserError('foreach $a {}', 'expected `as`')
         .parserError('for ($i = 0; i < 10; i += 1) {}', 'Try: \`foreach')
         .parserError('1 ? 2 ? 3 : 4 : 5', 'nested ternary')
+        .parserError('1 < 2 < 3', 'chain comparison operators')
+        .parserError('4 <=> 2 == 1', 'chain comparison operators')
         .parserError('$a = e`foo`', 'string modifier')
         .parserError('if 2 => 1 { }', '>=')
         .parserError('if 1 =< 2 { }', '<=')

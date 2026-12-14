@@ -9,7 +9,14 @@ class S_Prefix extends Symbol {
     function asLeft($p) {
         $p->next();
         $this->space('*!x');
-        $this->addKids([$p->parseExpression(70)]);
+        $limit = 70;
+        if ($this->token[TOKEN_VALUE] == '!') {
+            $limit = 60;
+        }
+        else if ($this->token[TOKEN_VALUE] == '+~') {
+            $limit = 62;
+        }
+        $this->addKids([$p->parseExpression($limit)]);
         return $this;
     }
 }

@@ -63,6 +63,16 @@ public fun run($t) {
     $t.ok(2 > 1 ? 'yes' : '', 'ternary - true')
     $t.ok(1 > 2 ? '' : 'yes', 'ternary 0 false')
 
+    $chi = 2
+    $currentPageName = 'home'
+    $andTernary = $chi > 1 && $currentPageName != '' ? 'continue' : ''
+    $t.ok($andTernary == 'continue', 'ternary - and condition')
+    $orTernary = $chi > 9 || $currentPageName != '' ? 'continue' : ''
+    $t.ok($orTernary == 'continue', 'ternary - or condition')
+    $assignedTernary = ''
+    $assignedTernary = $chi > 1 ? 'yes' : 'no'
+    $t.ok($assignedTernary == 'yes', 'ternary - assignment')
+
 
     $t.section('One-Liner')
 

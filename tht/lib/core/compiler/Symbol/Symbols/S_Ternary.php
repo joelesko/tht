@@ -4,7 +4,9 @@ namespace o;
 
 class S_Ternary extends Symbol {
     var $type = SymbolType::TERNARY;
-    var $bindingPower = 20;
+    // Below && and ||, above assignment, so `$a && $b ? $c : $d`
+    // uses the whole logical expression as the condition.
+    var $bindingPower = 15;
 
     // e.g. test ? result1 : result2
     function asInner($p, $left) {

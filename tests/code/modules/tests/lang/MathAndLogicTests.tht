@@ -33,6 +33,13 @@ public fun run($t) {
 
     $t.ok(2 + 2 * 3 == 8, 'multiply/add precendence')
     $t.ok(2 * 2 ** 3 == 16, 'exponent precendence')
+    $t.ok(2 ** 3 ** 2 == 512, 'exponent right associative')
+    $t.ok(-2 ** 2 == -4, 'exponent before unary minus')
+    $t.ok('a' ~ 1 + 2 == 'a3', 'add before concat')
+    $shiftText = 1 +< 2 ~ 'x'
+    $t.ok($shiftText == '4x', 'shift before concat')
+    $t.ok(0 > 1 == false, 'compare before equality')
+    $t.ok(2 +& 3 == 2, 'bitwise before equality')
 
 
     $t.section('Strict Math')
@@ -83,6 +90,8 @@ public fun run($t) {
     $t.ok($true && $true, '&&')
     $t.ok(!($true && $false), '! &&')
     $t.ok(!($false || $false), '! ||')
+    $t.ok(false && true || true, '&& before ||')
+    $t.ok(!(false || true && false), '|| after &&')
 
 
     $t.section('Positive/Negative')
@@ -106,17 +115,17 @@ public fun run($t) {
     $t.ok(3 >= 3, '>= eq')
     $t.ok(3 <= 3, '<= eq')
 
-    $t.ok(4 <=> 2 == 1, '<=> = 1')
-    $t.ok(2 <=> 4 == -1, '<=> = -1')
-    $t.ok(2 <=> 2 == 0, '<=> = 0')
-    $t.ok(2.1 <=> 2.0 == 1, '<=> float = 1')
-    $t.ok(2.0 <=> 2.1 == -1, '<=> float = -1')
-    $t.ok(2.0 <=> 2.0 == 0, '<=> float = 0')
+    $t.ok((4 <=> 2) == 1, '<=> = 1')
+    $t.ok((2 <=> 4) == -1, '<=> = -1')
+    $t.ok((2 <=> 2) == 0, '<=> = 0')
+    $t.ok((2.1 <=> 2.0) == 1, '<=> float = 1')
+    $t.ok((2.0 <=> 2.1) == -1, '<=> float = -1')
+    $t.ok((2.0 <=> 2.0) == 0, '<=> float = 0')
 
     $str = 'moo'
-    $t.ok($str <=> 'zoo'    == -1, '<=> string -')
-    $t.ok($str <=> 'abcdef' ==  1, '<=> string +')
-    $t.ok($str <=> 'moo'    ==  0, '<=> string =')
+    $t.ok(($str <=> 'zoo') == -1, '<=> string -')
+    $t.ok(($str <=> 'abcdef') == 1, '<=> string +')
+    $t.ok(($str <=> 'moo') == 0, '<=> string =')
 
 
     $t.section('Type Juggling Comparison')
