@@ -37,6 +37,8 @@ public fun run($t) {
     $t.ok($lHtml.renderString() == $escOut, 'recursive escaped renderString()')
 
     $t.ok(hasDefault(123).renderString() == '<b>123</b>', 'as default arg')
+    $htmlDefault = hasDefault(9, '<i>{}</i>')
+    $t.ok($htmlDefault.renderString() == '<i>9</i>', 'html default - string arg')
 
     return $t
 }

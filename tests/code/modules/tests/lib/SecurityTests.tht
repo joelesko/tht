@@ -38,5 +38,29 @@ public fun run($t) {
     $t.ok(!Php.call('o/Security::isJsonContentType', 'text/plain'), 'json content type - text')
     $t.ok(!Php.call('o/Security::isJsonContentType', 'application/jsonp'), 'json content type - jsonp')
 
+    $httpsOn = Php.call('o/Security::requestIsHttps', 'on', 80, '', '203.0.113.10')
+    $t.ok($httpsOn, 'https - HTTPS on')
+
+    $port443 = Php.call('o/Security::requestIsHttps', '', 443, '', '203.0.113.10')
+    $t.ok($port443, 'https - port 443')
+
+    $plain = Php.call('o/Security::requestIsHttps', '', 80, '', '127.0.0.1')
+    $t.ok(!$plain, 'https - local http')
+
+    $proxy = Php.call('o/Security::requestIsHttps', '', 80, 'https', '127.0.0.1')
+    $t.ok($proxy, 'https - local proxy')
+
+    $proxy6 = Php.call('o/Security::requestIsHttps', '', 80, 'HTTPS', '::1')
+    $t.ok($proxy6, 'https - local ipv6 proxy')
+
+    $list = Php.call('o/Security::requestIsHttps', '', 80, 'https, http', '127.0.0.1')
+    $t.ok($list, 'https - forwarded list')
+
+    $remote = Php.call('o/Security::requestIsHttps', '', 80, 'https', '203.0.113.10')
+    $t.ok(!$remote, 'https - remote forwarded proto')
+
+    $httpProxy = Php.call('o/Security::requestIsHttps', '', 80, 'http', '127.0.0.1')
+    $t.ok(!$httpProxy, 'https - local proxy http')
+
     return $t
 }

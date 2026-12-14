@@ -144,6 +144,22 @@ class Security {
         }
     }
 
+    // Trust X-Forwarded-Proto only from a local TLS proxy.
+    static function requestIsHttps($https, $port, $forwardedProto, $remoteAddr) {
+
+        if ((!empty($https) && $https !== 'off') || intval($port) === 443) {
+            return true;
+        }
+
+        if ($remoteAddr !== '127.0.0.1' && $remoteAddr !== '::1') {
+            return false;
+        }
+
+        $proto = strtolower(trim(explode(',', (string) $forwardedProto, 2)[0]));
+
+        return $proto === 'https';
+    }
+
     static private function initHttpRequestHeaders($serverVars) {
 
         $headers = [];
@@ -437,9 +453,10 @@ class Security {
     static function initSessionParams() {
 
         ini_set('session.use_only_cookies', 1);
-        ini_set('session.use_strict_mode', 0);
+        ini_set('session.use_strict_mode', 1);
         ini_set('session.cookie_httponly', 1);
         ini_set('session.cookie_samesite', 'Lax');
+        ini_set('session.cookie_secure', self::isDev() ? 0 : 1);
 
         ini_set('session.gc_maxlifetime',  Tht::getThtConfig('sessionDurationHours') * 3600);
         ini_set('session.cookie_lifetime', self::$SESSION_COOKIE_DURATION);
@@ -497,6 +514,16 @@ class Security {
         return $fileName;
     }
 
+    // File and dir paths are type strings. App code writes them as literals, and
+    // file methods require that type, so a request string cannot be read or written.
+    // Runtime data can enter a path only through fill(), appendPath(), and
+    // withFileName(). fill() replaces separators and dots, appendPath() requires a
+    // relative path and still rejects '..', and withFileName() allows one file name.
+    // Absolute paths stay allowed because app code and THT internals construct them.
+    // The '..' check stops a relative path from walking out of the chosen directory.
+    // String.xDangerToType('file') is the explicit way to build a path from a string.
+    // A file or dir function default keeps its literal path. A passed argument must
+    // already be that type string.
     static function validateFilePath($oPath) {
 
         $path = $oPath;

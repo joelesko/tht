@@ -34,15 +34,16 @@ class u_Request extends OStdModule {
         }
     }
 
-    // TODO: support proxies (via HTTP_X_FORWARDED_PROTO?)
     function u_is_https() {
 
         $this->ARGS('', func_get_args());
 
         $https = Tht::getPhpGlobal('server', 'HTTPS');
         $port = Tht::getPhpGlobal('server', 'SERVER_PORT');
+        $forwardedProto = Tht::getPhpGlobal('headers', 'x-forwarded-proto');
+        $remoteAddr = Tht::getPhpGlobal('server', 'REMOTE_ADDR');
 
-        return (!empty($https) && $https !== 'off') || intval($port) === 443;
+        return Security::requestIsHttps($https, $port, $forwardedProto, $remoteAddr);
     }
 
     function u_get_user_agent() {

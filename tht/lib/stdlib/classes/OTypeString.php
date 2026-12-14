@@ -84,6 +84,24 @@ abstract class OTypeString extends OClass implements \JsonSerializable {
         }
     }
 
+    // File and dir defaults keep the literal path. A passed value must already
+    // be that type string, so a request string cannot become a path here.
+    static function createFromPathArg($fnName, $type, $value, $argNum, $numArgs) {
+
+        if ($numArgs < $argNum) {
+            return self::create($type, $value);
+        }
+
+        if (!self::isa($value) || $value->stringType !== $type) {
+            $gotType = v($value)->u_z_class_name();
+            $try = $gotType == 'string' ? "Try: `$type'...'`" : '';
+            $msg = "Function `$fnName()` argument #$argNum must be a `$type` TypeString.";
+            Tht::error("$msg  Got: `$gotType`  $try");
+        }
+
+        return $value;
+    }
+
     static function getUntyped($s, $type, $getRaw=false) {
         self::assertType($s, $type);
         return $getRaw ? $s->u_raw_string(true) : $s->u_render_string();

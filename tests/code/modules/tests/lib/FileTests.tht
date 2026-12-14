@@ -37,6 +37,21 @@ public fun run($t) {
 
     $t.dies(fun { file'my/file.txt'.read() }, 'Can`t call method `read` on relative path')
 
+    $defaultFile = pathDefault()
+    $t.ok($defaultFile.renderString().contains('path-default.txt'), 'file default')
+    $passedFile = pathDefault(file'files:/notes.txt')
+    $t.ok($passedFile.renderString().endsWith('notes.txt'), 'file default - file arg')
+    $t.dies(fun { pathDefault('/outside/secret.txt') }, 'must be a `file` TypeString')
+
+    $defaultDir = pathDirDefault()
+    $t.ok($defaultDir.renderString().contains('data/files'), 'dir default')
+    $passedDir = pathDirDefault(dir'app:/code/pages')
+    $t.ok($passedDir.renderString().contains('code/pages'), 'dir default - dir arg')
+    $t.dies(fun { pathDirDefault('/outside') }, 'must be a `dir` TypeString')
+
+    $dangerFile = '/outside/secret.txt'.xDangerToType('file')
+    $t.ok($dangerFile.renderString() == '/outside/secret.txt', 'xDangerToType file')
+
     $t.ok(dir'dir1/dir2'.pathParts().dirName == 'dir2', 'pathParts - dirName - dir')
     $t.ok(file'dir3/dir4/file.txt'.pathParts().dirName == 'dir4', 'pathParts - dirName - file')
 
@@ -546,5 +561,13 @@ public fun run($t) {
 
     return $t
 
+}
+
+fun pathDefault($f = file'files:/path-default.txt') {
+    return $f
+}
+
+fun pathDirDefault($d = dir'files:/') {
+    return $d
 }
 

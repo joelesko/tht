@@ -218,6 +218,7 @@ class EmitterPHP extends Emitter {
                 'type' => 'typestring',
                 'subtype' => $type,
                 'name' => $this->defaultArgName,
+                'num' => $this->currentNumArgs,
             ];
             return "'$str'";
         }
@@ -772,7 +773,13 @@ class EmitterPHP extends Emitter {
             }
             else if ($defaultArg['type'] == 'typestring') {
                 $subtype = $defaultArg['subtype'];
-                $objectWrappers .= "$varName = \o\OTypeString::create('$subtype', $varName);\n";
+                if ($subtype == 'file' || $subtype == 'dir') {
+                    $argNum = $defaultArg['num'];
+                    $objectWrappers .= "$varName = \o\OTypeString::createFromPathArg('$fnName', '$subtype', $varName, $argNum, func_num_args());\n";
+                }
+                else {
+                    $objectWrappers .= "$varName = \o\OTypeString::create('$subtype', $varName);\n";
+                }
             }
         }
         $this->defaultArgTypes = [];
