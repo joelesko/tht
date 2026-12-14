@@ -861,36 +861,74 @@ class Security {
 
         $ip = Tht::module('Request')->u_get_ip();
 
-        // Check if this IP has successfully used this password in the past
-        $allowKey = 'pwAllow:' . $pwHashkey;
-        $allowList = Tht::module('Cache')->u_get($allowKey, []);
+        // Verify first, then lock only the cache update.
+        $lock = self::lockPasswordThrottle();
+        try {
+            // Drop this request's cached copy so the locked read sees other requests.
+            Tht::module('Cache')->u_clear_local_cache();
 
-        $isInAllowList = in_array($ip, $allowList);
+            // Check if this IP has successfully used this password in the past.
+            $allowKey = 'pwAllow:' . $pwHashkey;
+            $allowList = Tht::module('Cache')->u_get($allowKey, []);
+            if (!is_array($allowList)) {
+                $allowList = [];
+            }
 
-        if (!$isInAllowList) {
+            $isInAllowList = in_array($ip, $allowList);
 
             // Track both by IP and individual password to stifle some botnet attempts.
-            // This should be checked even if the password is correct (could be brute forced)
+            // This should be checked even if the password is correct (could be brute forced).
+            // A previous success skips only the password limit, so that user is not locked
+            // out by guesses of the same password. The IP limit still applies.
             $ipKey = 'pwThrottleIp:' . $ip;
             $pwKey = 'pwThrottlePw:' . $pwHashkey;
 
-            if (self::isOverPasswordRateLimit($ipKey, $attemptsAllowedPerHour)) { return false; }
-            if (self::isOverPasswordRateLimit($pwKey, $attemptsAllowedPerHour)) { return false; }
+            if (self::isOverPasswordRateLimit($ipKey, $attemptsAllowedPerHour)) {
+                return false;
+            }
+            if (!$isInAllowList && self::isOverPasswordRateLimit($pwKey, $attemptsAllowedPerHour)) {
+                return false;
+            }
+
+            // Add IP to allowList - 10 days
+            if ($isCorrectMatch && !$isInAllowList) {
+                $allowList []= $ip;
+                Tht::module('Cache')->u_set($allowKey, $allowList, 10 * 24 * 3600);
+            }
+
+            return $isCorrectMatch;
+        }
+        finally {
+            self::unlockPasswordThrottle($lock);
+        }
+    }
+
+    static private function lockPasswordThrottle() {
+
+        $path = Tht::path('cache', 'pwThrottle.lock');
+        $fh = fopen($path, 'c');
+        if ($fh === false) {
+            self::error('Unable to open the password throttle lock.');
+        }
+        if (!flock($fh, LOCK_EX)) {
+            fclose($fh);
+            self::error('Unable to lock password attempts.');
         }
 
-        // Add IP to allowList - 10 days
-        if ($isCorrectMatch && !$isInAllowList) {
-            $allowList []= $ip;
-            Tht::module('Cache')->u_set($allowKey, $allowList, 10 * 24 * 3600);
-        }
+        return $fh;
+    }
 
-        return $isCorrectMatch;
+    static private function unlockPasswordThrottle($fh) {
+
+        flock($fh, LOCK_UN);
+        fclose($fh);
     }
 
     static private function isOverPasswordRateLimit($key, $attemptsAllowedPerHour) {
 
         $attempts = Tht::module('Cache')->u_get($key, []);
         $nowSecs = floor(microtime(true));
+        $recentAttempts = [];
 
         foreach ($attempts as $tryTime) {
             if ($tryTime > $nowSecs - self::$THROTTLE_PASSWORD_WINDOW_SECS) {
