@@ -30,6 +30,26 @@ public fun run($t) {
     $ary = [1, 2, 3, 4, 5]
     $t.ok($ary[-2] == 4, 'negative index')
 
+    $wrapList = ['a', 'b', 'c']
+    $t.ok($wrapList.wrap(1) == 'a', 'wrap first')
+    $t.ok($wrapList.wrap(3) == 'c', 'wrap last')
+    $t.ok($wrapList.wrap(4) == 'a', 'wrap past end')
+    $t.ok($wrapList.wrap(6) == 'c', 'wrap exact cycle')
+    $t.ok($wrapList.wrap(7) == 'a', 'wrap second cycle')
+    $t.ok($wrapList.wrap(0) == 'c', 'wrap index 0')
+    $t.ok($wrapList.wrap(-1) == 'b', 'wrap negative')
+    $t.ok($wrapList.wrap(-2) == 'a', 'wrap negative first')
+    $t.ok($wrapList.wrap(-3) == 'c', 'wrap negative cycle')
+    $t.ok($wrapList.wrap(-4) == 'b', 'wrap negative past start')
+    $t.dies(fun { [].wrap(1) }, 'Called `wrap` on an empty list.')
+
+    $wrapColors = ['red', 'green', 'blue']
+    $wrapJoined = ''
+    foreach ['x', 'y', 'z', 'w'] as $i/$item {
+        $wrapJoined ~= $wrapColors.wrap($i)
+    }
+    $t.ok($wrapJoined == 'redgreenbluered', 'wrap foreach index')
+
     $ary[1] = 99
     $t.ok($ary[1] == 99, 'direct set')
 

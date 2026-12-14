@@ -212,6 +212,25 @@ class OList extends OBag implements \ArrayAccess {
         return $i > -1 + ONE_INDEX;
     }
 
+    function u_wrap($ai) {
+
+        $this->ARGS('i', func_get_args());
+
+        $len = count($this->val);
+        if ($len === 0) {
+            $this->error('Called `wrap` on an empty list.');
+        }
+
+        // Continuous 1-based ring: 1 is first, 0 is last, -1 is second to last.
+        // PHP % keeps the sign of the left side, so fold a negative remainder back.
+        $mod = ($ai - 1) % $len;
+        if ($mod < 0) {
+            $mod += $len;
+        }
+
+        return $this->val[$mod];
+    }
+
     function u_contains($v) {
 
         $this->ARGS('*', func_get_args());
