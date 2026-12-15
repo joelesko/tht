@@ -111,6 +111,7 @@ class u_Php extends OStdModule {
         Tht::module('Meta')->u_fail_if_template_mode();
 
         $cls = str_replace('/', '\\', $cls);
+        Security::validatePhpClass($cls);
 
         if (!class_exists($cls, false)) {
             $fileClass = str_replace('\\', '/', $cls) . '.php';
@@ -167,16 +168,19 @@ class PhpObject {
     }
 
     function u_z_get($rawField) {
+        Security::validatePhpObjectCall($this->obj);
         $v = $this->obj->$rawField;
         return convertReturnValue($v);
     }
 
     function u_z_set($rawField, $value) {
+        Security::validatePhpObjectCall($this->obj);
         $this->obj->$rawField = $value;
         return $value;
     }
 
     function u_z_call($rawFuncName, $args=[]) {
+        Security::validatePhpObjectCall($this->obj);
         foreach ($args as $k => $v) {
             $args[$k] = unv($v);
         }

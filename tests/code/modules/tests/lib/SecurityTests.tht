@@ -2,110 +2,118 @@ public fun run($t) {
 
     $t.section('Security')
 
-    $okUrl = Php.call('o/Security::validateUserUrl', 'https://example.com/path')
+    Php.require('SecurityBridge.php')
+
+    $okUrl = Php.call('TestBridge/SecurityBridge::call', 'validateUserUrl', 'https://example.com/path')
     $t.ok($okUrl, 'validateUserUrl - ok')
 
     $escapedUrl = 'https://example.com/&#106;avascript:alert(1)'
-    $badUrl = Php.call('o/Security::validateUserUrl', $escapedUrl)
+    $badUrl = Php.call('TestBridge/SecurityBridge::call', 'validateUserUrl', $escapedUrl)
     $t.ok(!$badUrl, 'validateUserUrl - html escape')
 
     $credUrl = 'https://user:secret@example.com/path'
-    $t.ok(!Php.call('o/Security::validateUserUrl', $credUrl), 'validateUserUrl - userinfo')
+    $t.ok(!Php.call('TestBridge/SecurityBridge::call', 'validateUserUrl', $credUrl), 'validateUserUrl - userinfo')
     $lookalikeUrl = 'https://example.com@evil.com/path'
-    $t.ok(!Php.call('o/Security::validateUserUrl', $lookalikeUrl), 'validateUserUrl - userinfo host')
+    $lookalikeOk = Php.call('TestBridge/SecurityBridge::call', 'validateUserUrl', $lookalikeUrl)
+    $t.ok(!$lookalikeOk, 'validateUserUrl - userinfo host')
     $pathAtUrl = 'https://unpkg.com/htmx.org@1.5.0'
-    $t.ok(Php.call('o/Security::validateUserUrl', $pathAtUrl), 'validateUserUrl - at in path')
+    $t.ok(Php.call('TestBridge/SecurityBridge::call', 'validateUserUrl', $pathAtUrl), 'validateUserUrl - at in path')
 
-    $credParts = Php.call('o/Security::parseUrl', $credUrl)
+    $credParts = Php.call('TestBridge/SecurityBridge::call', 'parseUrl', $credUrl)
     $t.ok($credParts.full == 'https://example.com/path', 'parseUrl - drop userinfo')
     $t.ok($credParts.host == 'example.com', 'parseUrl - userinfo host')
     $passAt = 'https://user:p@ss@example.com/path'
-    $passParts = Php.call('o/Security::parseUrl', $passAt)
+    $passParts = Php.call('TestBridge/SecurityBridge::call', 'parseUrl', $passAt)
     $t.ok($passParts.full == 'https://example.com/path', 'parseUrl - at in password')
-    $pathParts = Php.call('o/Security::parseUrl', $pathAtUrl)
+    $pathParts = Php.call('TestBridge/SecurityBridge::call', 'parseUrl', $pathAtUrl)
     $t.ok($pathParts.full == $pathAtUrl, 'parseUrl - at in path')
-    $lookParts = Php.call('o/Security::parseUrl', $lookalikeUrl)
+    $lookParts = Php.call('TestBridge/SecurityBridge::call', 'parseUrl', $lookalikeUrl)
     $t.ok($lookParts.full == 'https://evil.com/path', 'parseUrl - userinfo lookalike')
     $t.ok($lookParts.host == 'evil.com', 'parseUrl - lookalike host')
 
-    $png = Php.call('o/Security::validateUploadedMimeType', 'image/png', 'image/png')
+    $png = Php.call('TestBridge/SecurityBridge::call', 'validateUploadedMimeType', 'image/png', 'image/png')
     $t.ok($png, 'mime - exact image')
 
-    $svgAsPng = Php.call('o/Security::validateUploadedMimeType', 'image/svg+xml', 'image/png')
+    $svgAsPng = Php.call('TestBridge/SecurityBridge::call', 'validateUploadedMimeType', 'image/svg+xml', 'image/png')
     $t.ok(!$svgAsPng, 'mime - svg as png')
 
-    $svg = Php.call('o/Security::validateUploadedMimeType', 'image/svg+xml', 'image/svg+xml')
+    $svg = Php.call('TestBridge/SecurityBridge::call', 'validateUploadedMimeType', 'image/svg+xml', 'image/svg+xml')
     $t.ok($svg, 'mime - svg exact')
 
-    $htmlAsText = Php.call('o/Security::validateUploadedMimeType', 'text/html', 'text/plain')
+    $htmlAsText = Php.call('TestBridge/SecurityBridge::call', 'validateUploadedMimeType', 'text/html', 'text/plain')
     $t.ok(!$htmlAsText, 'mime - html as text')
 
-    $jsonAsText = Php.call('o/Security::validateUploadedMimeType', 'text/plain', 'application/json')
+    $jsonAsText = Php.call(
+        'TestBridge/SecurityBridge::call', 'validateUploadedMimeType', 'text/plain', 'application/json'
+    )
     $t.ok($jsonAsText, 'mime - json as text/plain')
 
-    $cssAsText = Php.call('o/Security::validateUploadedMimeType', 'text/css', 'text/plain')
+    $cssAsText = Php.call('TestBridge/SecurityBridge::call', 'validateUploadedMimeType', 'text/css', 'text/plain')
     $t.ok($cssAsText, 'mime - text category')
 
-    $hex = Php.call('o/Security::randomHex', 8)
+    $hex = Php.call('TestBridge/SecurityBridge::call', 'randomHex', 8)
     $t.ok($hex.match(rx'^[0-9a-f]{8}$'), 'randomHex')
 
-    $t.ok(Php.call('o/Security::isJsonContentType', 'application/json'), 'json content type')
+    $t.ok(Php.call('TestBridge/SecurityBridge::call', 'isJsonContentType', 'application/json'), 'json content type')
     $charsetType = 'application/json; charset=utf-8'
-    $t.ok(Php.call('o/Security::isJsonContentType', $charsetType), 'json content type - charset')
+    $charsetOk = Php.call('TestBridge/SecurityBridge::call', 'isJsonContentType', $charsetType)
+    $t.ok($charsetOk, 'json content type - charset')
     $compactType = 'Application/JSON;charset=UTF-8'
-    $t.ok(Php.call('o/Security::isJsonContentType', $compactType), 'json content type - case')
-    $t.ok(!Php.call('o/Security::isJsonContentType', 'text/plain'), 'json content type - text')
-    $t.ok(!Php.call('o/Security::isJsonContentType', 'application/jsonp'), 'json content type - jsonp')
+    $t.ok(Php.call('TestBridge/SecurityBridge::call', 'isJsonContentType', $compactType), 'json content type - case')
+    $t.ok(!Php.call('TestBridge/SecurityBridge::call', 'isJsonContentType', 'text/plain'), 'json content type - text')
+    $jsonpType = Php.call('TestBridge/SecurityBridge::call', 'isJsonContentType', 'application/jsonp')
+    $t.ok(!$jsonpType, 'json content type - jsonp')
 
-    $httpsOn = Php.call('o/Security::requestIsHttps', 'on', 80, '', '203.0.113.10')
+    $httpsOn = Php.call('TestBridge/SecurityBridge::call', 'requestIsHttps', 'on', 80, '', '203.0.113.10')
     $t.ok($httpsOn, 'https - HTTPS on')
 
-    $port443 = Php.call('o/Security::requestIsHttps', '', 443, '', '203.0.113.10')
+    $port443 = Php.call('TestBridge/SecurityBridge::call', 'requestIsHttps', '', 443, '', '203.0.113.10')
     $t.ok($port443, 'https - port 443')
 
-    $plain = Php.call('o/Security::requestIsHttps', '', 80, '', '127.0.0.1')
+    $plain = Php.call('TestBridge/SecurityBridge::call', 'requestIsHttps', '', 80, '', '127.0.0.1')
     $t.ok(!$plain, 'https - local http')
 
-    $proxy = Php.call('o/Security::requestIsHttps', '', 80, 'https', '127.0.0.1')
+    $proxy = Php.call('TestBridge/SecurityBridge::call', 'requestIsHttps', '', 80, 'https', '127.0.0.1')
     $t.ok($proxy, 'https - local proxy')
 
-    $proxy6 = Php.call('o/Security::requestIsHttps', '', 80, 'HTTPS', '::1')
+    $proxy6 = Php.call('TestBridge/SecurityBridge::call', 'requestIsHttps', '', 80, 'HTTPS', '::1')
     $t.ok($proxy6, 'https - local ipv6 proxy')
 
-    $list = Php.call('o/Security::requestIsHttps', '', 80, 'https, http', '127.0.0.1')
+    $list = Php.call('TestBridge/SecurityBridge::call', 'requestIsHttps', '', 80, 'https, http', '127.0.0.1')
     $t.ok($list, 'https - forwarded list')
 
-    $remote = Php.call('o/Security::requestIsHttps', '', 80, 'https', '203.0.113.10')
+    $remote = Php.call('TestBridge/SecurityBridge::call', 'requestIsHttps', '', 80, 'https', '203.0.113.10')
     $t.ok(!$remote, 'https - remote forwarded proto')
 
-    $httpProxy = Php.call('o/Security::requestIsHttps', '', 80, 'http', '127.0.0.1')
+    $httpProxy = Php.call('TestBridge/SecurityBridge::call', 'requestIsHttps', '', 80, 'http', '127.0.0.1')
     $t.ok(!$httpProxy, 'https - local proxy http')
 
-    $apiOpen = Php.call('o/Security::skipApiPostChecks', '/api/echo', '')
+    $apiOpen = Php.call('TestBridge/SecurityBridge::call', 'skipApiPostChecks', '/api/echo', '')
     $t.ok($apiOpen, 'api post - no session cookie')
 
-    $apiCookie = Php.call('o/Security::skipApiPostChecks', '/api/echo', 'abc123')
+    $apiCookie = Php.call('TestBridge/SecurityBridge::call', 'skipApiPostChecks', '/api/echo', 'abc123')
     $t.ok(!$apiCookie, 'api post - session cookie')
 
-    $pageOpen = Php.call('o/Security::skipApiPostChecks', '/misc/form-login', '')
+    $pageOpen = Php.call('TestBridge/SecurityBridge::call', 'skipApiPostChecks', '/misc/form-login', '')
     $t.ok(!$pageOpen, 'page post - no session cookie')
 
-    $apiRoot = Php.call('o/Security::skipApiPostChecks', '/api', '')
+    $apiRoot = Php.call('TestBridge/SecurityBridge::call', 'skipApiPostChecks', '/api', '')
     $t.ok(!$apiRoot, 'api post - path without slash')
 
     $authHeader = { 'HTTP_AUTHORIZATION': 'Basic abc' }
-    $t.ok(Php.call('o/Security::authorizationHeader', $authHeader) == 'Basic abc', 'auth header - http')
+    $httpAuth = Php.call('TestBridge/SecurityBridge::call', 'authorizationHeader', $authHeader)
+    $t.ok($httpAuth == 'Basic abc', 'auth header - http')
 
     $redirHeader = { 'REDIRECT_HTTP_AUTHORIZATION': 'Basic redirected' }
-    $redirAuth = Php.call('o/Security::authorizationHeader', $redirHeader)
+    $redirAuth = Php.call('TestBridge/SecurityBridge::call', 'authorizationHeader', $redirHeader)
     $t.ok($redirAuth == 'Basic redirected', 'auth header - redirect')
 
     $phpAuth = { 'PHP_AUTH_USER': 'joe', 'PHP_AUTH_PW': 'secret' }
-    $phpAuthHeader = Php.call('o/Security::authorizationHeader', $phpAuth)
+    $phpAuthHeader = Php.call('TestBridge/SecurityBridge::call', 'authorizationHeader', $phpAuth)
     $t.ok($phpAuthHeader == 'Basic am9lOnNlY3JldA==', 'auth header - php auth')
 
     $noAuth = { 'HTTP_HOST': 'localhost' }
-    $t.ok(Php.call('o/Security::authorizationHeader', $noAuth) == '', 'auth header - missing')
+    $t.ok(Php.call('TestBridge/SecurityBridge::call', 'authorizationHeader', $noAuth) == '', 'auth header - missing')
 
     return $t
 }

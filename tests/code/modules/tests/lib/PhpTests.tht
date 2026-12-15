@@ -44,9 +44,36 @@ public fun run($t) {
     $t.dies(fun { Php.call('pfsockopen', '127.0.0.1', 9) }, 'PHP function is blocklisted')
     $t.dies(fun { Php.call('stream_socket_client', 'tcp://127.0.0.1:9') }, 'PHP function is blocklisted')
     $t.dies(fun { Php.call('getenv', 'PATH') }, 'PHP function is blocklisted')
-    $curlName = 'curl_init'
-    Php.call('o/Security::validatePhpFunction', $curlName)
-    $t.ok($curlName == 'curl_init', 'curl stays open')
+    $curlInfo = Php.call('curl_version')
+    $t.ok($curlInfo.version != '', 'curl stays open')
+    $t.dies(
+        fun { Php.call('o/Security::randomHex', 4) }, 'stop runtime namespace'
+        'PHP runtime namespace is blocked'
+    )
+    $t.dies(
+        fun { Php.call('/o/Security::randomHex', 4) }, 'stop runtime namespace - leading slash'
+        'PHP runtime namespace is blocked'
+    )
+    $t.dies(
+        fun { Php.call('array_map', 'o/Security::randomHex', [4]) }, 'stop runtime namespace callback'
+        'PHP runtime namespace is blocked'
+    )
+    $t.dies(
+        fun { Php.call('FFI::cdef') }, 'stop FFI call'
+        'PHP function is blocklisted'
+    )
+    $t.dies(
+        fun { Php.call('array_map', 'FFI::cdef', ['']) }, 'stop FFI callback'
+        'PHP function is blocklisted'
+    )
+    $t.dies(
+        fun { Php.new('FFI') }, 'stop FFI class'
+        'PHP class is blocklisted'
+    )
+    $t.dies(
+        fun { Php.new('/FFI') }, 'stop FFI class - leading slash'
+        'PHP class is blocklisted'
+    )
 
     $mapped = Php.call('array_map', 'strrev', ['abc'])
     $t.ok($mapped[1] == 'cba', 'callback - safe function')

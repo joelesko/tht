@@ -524,13 +524,54 @@ class Security {
         return $str;
     }
 
+    static function normalizePhpCallable($func) {
+
+        $func = strtolower(trim($func));
+        $func = str_replace('/', '\\', $func);
+
+        return ltrim($func, '\\');
+    }
+
     static function validatePhpFunction($func) {
 
-        $func = strtolower($func);
-        $func = preg_replace('/^\\\\/', '', $func);
+        $func = self::normalizePhpCallable($func);
+        self::rejectPhpRuntimeNamespace($func);
+        self::rejectFfiCallable($func);
 
         if (in_array($func, self::$PHP_BLOCKLIST) || preg_match(self::$PHP_BLOCKLIST_MATCH, $func)) {
             Tht::module('Php')->error("PHP function is blocklisted: `$func`");
+        }
+    }
+
+    // Php.call can reach user PHP and future PHP functions. It cannot call
+    // back into the THT runtime, which lives entirely in namespace o.
+    static function rejectPhpRuntimeNamespace($func) {
+
+        if (preg_match('/^o\\\\/', $func)) {
+            Tht::module('Php')->error("PHP runtime namespace is blocked: `$func`");
+        }
+    }
+
+    // FFI can call native code. GdImage, Imagick, and code/php classes stay open.
+    static function rejectFfiCallable($func) {
+
+        if (preg_match('/^ffi(?:\\\\|::|_|$)/', $func)) {
+            Tht::module('Php')->error("PHP function is blocklisted: `$func`");
+        }
+    }
+
+    static function validatePhpClass($cls) {
+
+        $cls = self::normalizePhpCallable($cls);
+        if ($cls === 'ffi' || str_starts_with($cls, 'ffi\\')) {
+            Tht::module('Php')->error("PHP class is blocklisted: `$cls`");
+        }
+    }
+
+    static function validatePhpObjectCall($obj) {
+
+        if (is_object($obj)) {
+            self::validatePhpClass(get_class($obj));
         }
     }
 
@@ -551,14 +592,22 @@ class Security {
 
         $isCallablePair = is_array($arg) && count($arg) === 2 && array_key_exists(1, $arg);
         if ($isCallablePair && is_string($arg[1]) && (is_string($arg[0]) || is_object($arg[0]))) {
-            self::validatePhpCallbackName($arg[1]);
+            if (is_string($arg[0])) {
+                self::validatePhpCallbackName($arg[0] . '::' . $arg[1]);
+            }
+            else {
+                self::validatePhpObjectCall($arg[0]);
+                self::validatePhpCallbackName($arg[1]);
+            }
         }
     }
 
     static function validatePhpCallbackName($value) {
 
-        $name = strtolower(trim($value));
-        $name = ltrim($name, '\\');
+        $name = self::normalizePhpCallable($value);
+        self::rejectPhpRuntimeNamespace($name);
+        self::rejectFfiCallable($name);
+
         if (str_contains($name, '::')) {
             $parts = explode('::', $name);
             $name = end($parts);
