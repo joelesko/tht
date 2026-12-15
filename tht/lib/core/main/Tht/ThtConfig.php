@@ -70,7 +70,6 @@ trait ThtConfig {
 
                 // security
                 "contentSecurityPolicy"   => '',
-                "showErrorPageForMins"    => 10,
                 "xDangerAllowJsEval"      => false,
                 "passwordAttemptsPerHour" => 30,
 

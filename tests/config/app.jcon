@@ -16,8 +16,6 @@
         showPerfPanel: false
         _coreDevMode: false
 
-        showErrorPageForMins: 20
-
         hitCounter: false
 
         _sendErrorsUrl: local

@@ -110,23 +110,13 @@ class ErrorPage {
 
     private function doShowWebError() {
 
-        $showErrorForMins = Tht::getThtConfig('showErrorPageForMins');
-
-        if ($showErrorForMins <= 0) {
-            return false;
-        }
-        else if ($this->error['origin'] == 'tht.config' || $this->error['origin'] == 'php.runtime.filePermissions') {
+        if ($this->error['origin'] == 'tht.config' || $this->error['origin'] == 'php.runtime.filePermissions') {
             // Some essential setup errors should always be shown
             return true;
         }
-        else if (Security::isDev()) {
-            return true;
-        }
 
-        // Show error if recently compiled
-        $showErrorThresh = time() - $showErrorForMins * 60;
-
-        return Compiler::getAppCompileTime() > $showErrorThresh;
+        // Local test server, localhost, or the configured devIp.
+        return Security::isDev();
     }
 
     // Filter out internal stack frames.
