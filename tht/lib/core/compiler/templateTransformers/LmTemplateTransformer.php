@@ -40,9 +40,15 @@ class LmTemplateTransformer extends TemplateTransformer {
             return $s;
         }
         else if ($c === "`") {
-            $c = "`" . $r->slurpUntil('`') . $r->char1;
+            // Copy the inline span only. The reader is already on the opener,
+            // so slurpUntil would treat that as the closer. Leave the next
+            // character for the HTML reader (`app`</td> must stay a tag).
             $r->next();
-            return $c;
+            $inner = $r->slurpUntil('`');
+            if ($inner === null) {
+                $r->error('Missing closing backtick in Litemark template.');
+            }
+            return '`' . $inner . '`';
         }
 
         $r->next();

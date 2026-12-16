@@ -295,6 +295,12 @@ public fun run($t) {
     $lmPre = preTextLm().renderString()
     $t.ok($lmPre.contains('<pre>my first line\nmy second line</pre>'), 'lm template pre nested text')
 
+    $lmTick = backtickThenTextLm().renderString()
+    $t.ok($lmTick.contains('<code>app</code> here'), 'lm template keeps the character after a backtick')
+
+    $lmTag = backtickBeforeTagLm().renderString()
+    $t.ok($lmTag.contains('<code>app</code></td>'), 'lm template backtick before closing tag')
+
     return $t
 }
 
@@ -323,6 +329,16 @@ tem nestedText {
 
 tem preTextLm {
     <pre>{{ nestedText() }}</pre>
+}
+
+tem backtickThenTextLm {
+    See `app` here.
+}
+
+tem backtickBeforeTagLm {
+    <table>
+    <tr><td>`app`</td></tr>
+    </table>
 }
 
 tem testLm {
