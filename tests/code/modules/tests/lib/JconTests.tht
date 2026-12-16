@@ -21,6 +21,15 @@ public fun run($t) {
     $d = Jcon.parse('{\nkey: 1234.5\n}\n')
     $t.ok($d.key == 1234.5, 'num value')
 
+    $d = Jcon.parse('{\nkey: .5\n}\n')
+    $t.ok($d.key == 0.5, 'leading dot float')
+
+    $d = Jcon.parse('{\nkey: 207.181.229.143\n}\n')
+    $t.ok($d.key == '207.181.229.143', 'ip stays a string')
+
+    $d = Jcon.parse('{\nkey: 0.8.2\n}\n')
+    $t.ok($d.key == '0.8.2', 'version stays a string')
+
     $d = Jcon.parse('{\nkey: [\nv1\nv2\nv3\n]\n}\n')
     $t.ok($d.key.length() == 3, 'list value')
     $t.ok($d.key[3] == 'v3', 'list value')

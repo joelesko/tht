@@ -328,12 +328,13 @@ function stringToValue($v) {
     else if ($v === 'false') {
         return false;
     }
-    else if (preg_match('/^-?[0-9\.]+$/', $v)) {
-        if (str_contains($v, '.')) {
-            return floatval($v);
-        } else {
-            return intval($v);
-        }
+    else if (preg_match('/^-?[0-9]+$/', $v)) {
+        return intval($v);
+    }
+    // One dot is a float. More than one stays a string, so an IP or a
+    // version such as 207.181.229.143 or 0.8.2 is not cut off by floatval.
+    else if (preg_match('/^-?(?:[0-9]+\.[0-9]*|[0-9]*\.[0-9]+)$/', $v)) {
+        return floatval($v);
     } else {
         return $v;
     }
